@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { getSupabaseAdmin, isServiceRoleConfigured } from "@/lib/supabase/admin";
 import { resolveCdnImageUrl } from "@/lib/imagekit/url";
 
 export interface AdminBrandSettings {
@@ -57,6 +57,16 @@ async function fetchCachedAdminBrandSettings(): Promise<AdminBrandSettings> {
  * from `site_settings` for Admin PWA metadata, manifest, icons, and Web Push defaults.
  */
 export async function getAdminBrandSettings(): Promise<AdminBrandSettings> {
+  // Preview builds may not have privileged Supabase credentials. Avoid remote
+  // settings queries during prerender; production behavior remains unchanged.
+  if (process.env.VERCEL_ENV === "preview" && !isServiceRoleConfigured()) {
+    return {
+      appName: DEFAULT_ENGLISH_BRAND_NAME,
+      shortName: DEFAULT_ENGLISH_BRAND_NAME,
+      logoUrl: DEFAULT_BRAND_LOGO_URL,
+    };
+  }
+
   try {
     return await fetchCachedAdminBrandSettings();
   } catch {
