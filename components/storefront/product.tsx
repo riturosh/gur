@@ -24,7 +24,7 @@ export function ProductLoading({
   return (
     <ProductShowcase
       products={[]}
-      defaultHotline="01843557389"
+      defaultHotline="01304689275"
       storeName="চুয়াডাঙ্গার ঐতিহ্যবাহী খেজুরের গুড়"
       logoUrl="/admin-icon/icon-192.png"
       isLoading={true}
