@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cacheLife, cacheTag } from "next/cache";
-import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { getSupabaseAdmin, isServiceRoleConfigured } from "@/lib/supabase/admin";
 import { resolveCdnImageUrl } from "@/lib/imagekit/url";
 import { getSiteUrl, normalizeSiteUrl } from "@/lib/site-url";
 import { resolveClarityProjectId } from "@/lib/clarity";
@@ -263,6 +263,15 @@ async function fetchCachedSeoSettings(): Promise<ResolvedSeoSettings> {
  * fallback (`allowIndexing: false`, `isFallback: true`) without blocking public-page metadata.
  */
 export async function getCachedSeoSettings(): Promise<ResolvedSeoSettings> {
+  // Preview builds without a service-role secret use safe defaults instead of
+  // querying the production database or failing static prerender.
+  if (process.env.VERCEL_ENV === "preview" && !isServiceRoleConfigured()) {
+    return resolveSeoSettingsFromMap(new Map(), {
+      allowIndexingDefault: false,
+      isFallback: true,
+    });
+  }
+
   try {
     const resolved = await fetchCachedSeoSettings();
     lastKnownSeoSettings = resolved;
