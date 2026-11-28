@@ -1,18 +1,8 @@
 "use client";
 
-import React from "react";
 import Image from "next/image";
-import {
-  Sparkles,
-  ShieldCheck,
-  Flame,
-  Truck,
-  HeartHandshake,
-  Clock,
-  ChevronDown,
-} from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { StorefrontLang, STOREFRONT_TEXT } from "@/lib/storefront-i18n";
-import { RollingNumber } from "@/components/storefront/rolling-number";
 import { buildImageKitUrl } from "@/lib/imagekit/url";
 
 interface IntroSectionProps {
@@ -58,68 +48,6 @@ export function IntroSection({
     }
   };
 
-  const pillars = [
-    {
-      icon: ShieldCheck,
-      iconColor: "text-emerald-700 dark:text-emerald-300",
-      iconBg: "bg-emerald-100 dark:bg-emerald-950/80 border-emerald-300 dark:border-emerald-850",
-      accentGlow: "from-emerald-500/10 to-transparent",
-      title: t.introPillar1Title,
-      desc: t.introPillar1Desc,
-    },
-    {
-      icon: Flame,
-      iconColor: "text-amber-700 dark:text-amber-300",
-      iconBg: "bg-amber-100 dark:bg-amber-950/80 border-amber-300 dark:border-amber-850",
-      accentGlow: "from-amber-500/10 to-transparent",
-      title: t.introPillar2Title,
-      desc: t.introPillar2Desc,
-    },
-    {
-      icon: Sparkles,
-      iconColor: "text-yellow-700 dark:text-yellow-300",
-      iconBg: "bg-yellow-100 dark:bg-yellow-950/80 border-yellow-300 dark:border-yellow-850",
-      accentGlow: "from-yellow-500/10 to-transparent",
-      title: t.introPillar3Title,
-      desc: t.introPillar3Desc,
-    },
-    {
-      icon: Truck,
-      iconColor: "text-teal-700 dark:text-teal-300",
-      iconBg: "bg-teal-100 dark:bg-teal-950/80 border-teal-300 dark:border-teal-850",
-      accentGlow: "from-teal-500/10 to-transparent",
-      title: t.introPillar4Title,
-      desc: t.introPillar4Desc,
-    },
-  ];
-
-  const stats = [
-    {
-      number: t.introStat1Number,
-      label: t.introStat1Label,
-      icon: Clock,
-      color: "text-amber-700 dark:text-amber-400",
-    },
-    {
-      number: t.introStat2Number,
-      label: t.introStat2Label,
-      icon: HeartHandshake,
-      color: "text-emerald-700 dark:text-emerald-400",
-    },
-    {
-      number: t.introStat3Number,
-      label: t.introStat3Label,
-      icon: ShieldCheck,
-      color: "text-yellow-700 dark:text-yellow-400",
-    },
-    {
-      number: t.introStat4Number,
-      label: t.introStat4Label,
-      icon: Truck,
-      color: "text-blue-700 dark:text-blue-400",
-    },
-  ];
-
   const sectionContent = (
     <div className="relative z-10 w-full max-w-3xl sm:max-w-4xl mx-auto my-auto py-2 space-y-4 sm:space-y-6">
       {/* Brand Header */}
@@ -150,32 +78,18 @@ export function IntroSection({
         </p>
       </div>
 
-      {/* Business Key Stats Grid */}
-      <div className="px-1">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
-          {stats.map((s, idx) => {
-            const Icon = s.icon;
-            return (
-              <div
-                key={idx}
-                className="bg-white/90 dark:bg-stone-900/90 border border-amber-200/90 dark:border-stone-800/90 rounded-xl sm:rounded-2xl p-2.5 sm:p-3 text-center shadow-xs"
-              >
-                <div className="flex items-center justify-center gap-1.5 mb-1">
-                  <Icon className={`w-4 h-4 ${s.color}`} />
-                  <span className="font-mono text-lg sm:text-xl font-black text-amber-950 dark:text-amber-100 inline-flex items-center justify-center">
-                    <RollingNumber
-                      value={s.number}
-                      isActive={isActive}
-                      delay={idx * 0.05}
-                    />
-                  </span>
-                </div>
-                <span className="block text-xs sm:text-sm text-stone-600 dark:text-stone-400 font-medium leading-tight">
-                  {s.label}
-                </span>
-              </div>
-            );
-          })}
+      {/* Product image replaces the statistics grid */}
+      <div className="px-1 sm:px-2">
+        <div className="relative w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-amber-200/70 dark:border-stone-800 shadow-lg shadow-amber-950/10 bg-[#f7f0df]">
+          <Image
+            src="/images/jagery-hero.webp"
+            alt="ঋতুরসের খেজুরের গুড়ের বিভিন্ন ধরন"
+            width={1000}
+            height={563}
+            priority
+            sizes="(max-width: 640px) 94vw, 760px"
+            className="block w-full aspect-[16/9] object-cover object-center"
+          />
         </div>
       </div>
 
