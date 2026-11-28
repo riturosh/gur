@@ -84,11 +84,12 @@ export function IntroSection({
           <Image
             src="/images/jagery-hero.webp"
             alt="ঋতুরসের খেজুরের গুড়ের বিভিন্ন ধরন"
-            width={1000}
-            height={563}
+            width={1536}
+            height={864}
             priority
+            quality={95}
             sizes="(max-width: 640px) 94vw, 760px"
-            className="block w-full aspect-[16/9] object-cover object-center"
+            className="block w-full aspect-[16/9] object-contain object-center"
           />
         </div>
       </div>
