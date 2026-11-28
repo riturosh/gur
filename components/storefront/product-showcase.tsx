@@ -614,7 +614,7 @@ export function ProductShowcase({
               type="button"
               onClick={() => scrollToSection(productsStartIndex)}
               aria-label={lang === "bn" ? "পণ্য দেখুন ও অর্ডার করুন" : "View products and order"}
-              className="inline-flex items-center gap-2 bg-gradient-to-r from-amber-700 via-amber-600 to-amber-700 hover:from-amber-800 hover:to-amber-800 text-white font-extrabold text-sm sm:text-base py-3 sm:py-3.5 px-6 sm:px-8 rounded-full shadow-lg shadow-amber-900/15 active:scale-95 transition-all touch-manipulation group cursor-pointer"
+              className="inline-flex w-full max-w-sm min-h-16 items-center justify-center gap-3 bg-gradient-to-r from-amber-700 via-amber-600 to-amber-700 hover:from-amber-800 hover:to-amber-800 text-white font-extrabold text-base sm:text-lg py-4 px-8 sm:px-10 rounded-full shadow-xl shadow-amber-900/25 ring-2 ring-amber-300/80 ring-offset-2 ring-offset-[#f7f0df] active:scale-[0.98] transition-all touch-manipulation group cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
             >
               <span>{t.viewProductsBtn}</span>
               <ChevronDown className="w-4 h-4 group-hover:translate-y-0.5 transition-transform" aria-hidden="true" />
