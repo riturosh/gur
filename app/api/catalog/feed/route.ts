@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { getSupabaseAdmin, isServiceRoleConfigured } from "@/lib/supabase/admin";
 import {
   getMetaSdkConfig,
   resolvePublicImageUrl,
@@ -17,11 +17,20 @@ function escapeXml(unsafe: unknown): string {
     .replace(/'/g, "&apos;");
 }
 
+export const dynamic = "force-dynamic";
+
 /**
  * Public RSS/XML Feed for Facebook / Meta Catalog and Google Merchant Center.
  * URL: /api/catalog/feed
  */
 export async function GET() {
+  if (process.env.VERCEL_ENV === "preview" && !isServiceRoleConfigured()) {
+    return new NextResponse("Catalog feed is unavailable in Preview without admin credentials.", {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+    });
+  }
+
   const config = getMetaSdkConfig();
   const client = getSupabaseAdmin();
   const siteUrl = config.siteUrl;
