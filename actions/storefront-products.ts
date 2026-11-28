@@ -1,7 +1,7 @@
 "use server";
 
 import { cacheLife, cacheTag } from "next/cache";
-import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { getSupabaseAdmin, isServiceRoleConfigured } from "@/lib/supabase/admin";
 import { resolveCdnImageUrl } from "@/lib/imagekit/url";
 import type { StorefrontProduct } from "@/components/storefront/product-card";
 import { DeliveryChargeConfig, DEFAULT_DELIVERY_CONFIG } from "@/lib/delivery-charge";
@@ -88,13 +88,19 @@ export async function getStorefrontProductsAction(): Promise<StorefrontDataResul
     expire: 1800,
   });
 
-  const client = getSupabaseAdmin();
-
-  let hotline = "01843557389";
-  let storeName = "Gramayon";
-  let storeSubtitle = "আমার নিজের বাসায় তৈরী গুড়, গলাকাটা দাম মুক্ত";
+  let hotline = "01304689275";
+  let storeName = "ঋতুরস";
+  let storeSubtitle = "চুয়াডাঙ্গার ঐতিহ্যবাহী খাঁটি খেজুরের গুড়";
   let logoUrl: string | undefined = undefined;
   const deliveryConfig: DeliveryChargeConfig = { ...DEFAULT_DELIVERY_CONFIG };
+
+  // Preview builds may not have the production-only service-role secret.
+  // Return safe public defaults rather than failing static prerendering.
+  if (process.env.VERCEL_ENV === "preview" && !isServiceRoleConfigured()) {
+    return { products: [], hotline, storeName, storeSubtitle, logoUrl, deliveryConfig };
+  }
+
+  const client = getSupabaseAdmin();
 
   try {
     const { data: settings } = await client
