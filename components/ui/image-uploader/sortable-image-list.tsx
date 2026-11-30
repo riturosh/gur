@@ -201,7 +201,7 @@ export function SortableImageList({
                 )}
 
                 {/* Bottom Overlay: Move Controls & Quick Make Primary */}
-                <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-1.5 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-between text-white z-10">
+                <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center justify-between text-white z-10">
                   <div className="flex items-center gap-0.5">
                     <button
                       type="button"
