@@ -99,10 +99,10 @@ export function IntroSection({
           type="button"
           onClick={handleScrollToProducts}
           aria-label={lang === "bn" ? "পণ্য দেখুন ও অর্ডার করুন" : "View products and order"}
-          className="inline-flex items-center gap-2 bg-gradient-to-r from-amber-700 via-amber-600 to-amber-700 hover:from-amber-800 hover:to-amber-800 text-white font-extrabold text-sm sm:text-base py-3 sm:py-3.5 px-6 sm:px-8 rounded-full shadow-lg shadow-amber-900/15 active:scale-95 transition-all touch-manipulation group cursor-pointer"
+          className="inline-flex min-h-14 sm:min-h-16 items-center justify-center gap-2.5 bg-gradient-to-r from-amber-700 via-amber-500 to-orange-600 hover:from-amber-800 hover:via-amber-600 hover:to-orange-700 text-white font-black text-base sm:text-lg py-4 sm:py-4.5 px-8 sm:px-10 rounded-full border-2 border-amber-300/80 shadow-xl shadow-amber-900/25 ring-4 ring-amber-500/20 hover:ring-amber-500/35 hover:shadow-2xl active:scale-[0.97] transition-all touch-manipulation group cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
         >
           <span>{t.viewProductsBtn}</span>
-          <ChevronDown className="w-4 h-4 group-hover:translate-y-0.5 transition-transform" aria-hidden="true" />
+          <ChevronDown className="w-5 h-5 sm:w-6 sm:h-6 group-hover:translate-y-0.5 transition-transform" aria-hidden="true" />
         </button>
       </div>
     </div>
