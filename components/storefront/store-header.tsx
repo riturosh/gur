@@ -55,12 +55,12 @@ export function StoreHeader({
             className="flex items-center gap-2 min-w-0 pr-2 group"
             title="হোমপেইজ"
           >
-            <div className="w-8 h-8 rounded-full bg-white dark:bg-stone-800 border border-amber-300/80 dark:border-stone-700 flex items-center justify-center overflow-hidden shadow-md shrink-0 group-hover:scale-105 transition-transform">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white dark:bg-stone-800 border border-amber-300/80 dark:border-stone-700 flex items-center justify-center overflow-hidden shadow-md shrink-0 group-hover:scale-105 transition-transform">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={
                   logoUrl
-                    ? buildImageKitUrl(logoUrl, { width: 80, height: 80, quality: 80, format: "auto" })
+                    ? buildImageKitUrl(logoUrl, { width: 128, height: 128, quality: 85, format: "auto" })
                     : "/favicon.ico"
                 }
                 alt={storeName}
