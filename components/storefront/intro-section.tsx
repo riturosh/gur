@@ -66,8 +66,8 @@ export function IntroSection({
                 alt={displayName}
                 width={224}
                 height={224}
-                priority
-                fetchPriority="high"
+                loading="eager"
+                fetchPriority="low"
                 decoding="async"
                 className="block w-full h-full object-contain"
               />
@@ -93,6 +93,7 @@ export function IntroSection({
             width={1000}
             height={563}
             priority
+            fetchPriority="high"
             sizes="(max-width: 640px) 94vw, 760px"
             className="block w-full aspect-[16/9] object-cover object-center"
           />
