@@ -33,9 +33,14 @@ export function IntroSection({
   const displayName = storeName || t.introHeroTitle;
   const displaySubtitle = storeSubtitle || t.introHeroSubtitle;
 
-  const optimizedLogoUrl = logoUrl
-    ? buildImageKitUrl(logoUrl, { width: 256, height: 256, quality: 85, format: "auto" })
-    : "";
+  // Keep a real logo source present on the very first render; storefront settings may hydrate later.
+  const stableLogoUrl = logoUrl || "https://ik.imagekit.io/twjxu4dds/branding/logo/1795163483948-riturosh-logo-transparent_scJRBS01f.webp";
+  const optimizedLogoUrl = buildImageKitUrl(stableLogoUrl, {
+    width: 256,
+    height: 256,
+    quality: 85,
+    format: "auto",
+  });
 
   const handleScrollToProducts = () => {
     if (onScrollToProducts) {
