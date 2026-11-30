@@ -53,9 +53,9 @@ export function IntroSection({
       {/* Brand Header */}
       <div className="text-center px-2">
         {/* Logo centered above brand name */}
-        {optimizedLogoUrl && (
-          <div className="flex justify-center -mb-2 sm:-mb-3 md:-mb-4">
-            <div className="relative -translate-y-4 sm:translate-y-0 w-28 h-28 sm:w-24 sm:h-24 md:w-28 md:h-28 lg:w-32 lg:h-32 shrink-0 flex items-center justify-center">
+        <div className="flex justify-center -mb-2 sm:-mb-3 md:-mb-4">
+          <div className="relative -translate-y-4 sm:translate-y-0 w-28 h-28 sm:w-24 sm:h-24 md:w-28 md:h-28 lg:w-32 lg:h-32 shrink-0 flex items-center justify-center">
+            {optimizedLogoUrl && (
               <Image
                 src={optimizedLogoUrl}
                 alt={displayName}
@@ -66,9 +66,9 @@ export function IntroSection({
                 decoding="async"
                 className="block w-full h-full object-contain"
               />
-            </div>
+            )}
           </div>
-        )}
+        </div>
 
         <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-amber-950 dark:text-amber-50 tracking-tight leading-tight">
           {displayName}
