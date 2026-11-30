@@ -848,7 +848,7 @@ export function ProductCard({
                   type="button"
                   data-tour={index === 0 ? "product-combo-buy" : undefined}
                   onClick={handleBuyNow}
-                  className="w-full h-12 sm:h-14 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 hover:from-amber-700 hover:to-amber-700 active:from-amber-800 active:to-amber-800 text-white font-extrabold text-base sm:text-lg shadow-lg shadow-amber-950/20 border-2 border-amber-300/80 dark:border-amber-500/50 flex items-center justify-center gap-2.5 transition-all touch-manipulation cursor-pointer group"
+                  className="w-full min-h-14 sm:min-h-16 inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-amber-700 via-amber-500 to-orange-600 hover:from-amber-800 hover:via-amber-600 hover:to-orange-700 active:from-amber-900 active:to-orange-800 text-white font-black text-base sm:text-lg py-4 sm:py-4.5 px-8 sm:px-10 rounded-full border-2 border-amber-300/80 shadow-xl shadow-amber-900/25 ring-4 ring-amber-500/20 hover:ring-amber-500/35 hover:shadow-2xl active:scale-[0.97] transition-all touch-manipulation cursor-pointer group focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
                 >
                   <ShoppingBag className="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-hover:scale-110" />
                   <span>{lang === "bn" ? "এখনই অর্ডার করুন" : "Order Combo Now"}</span>
