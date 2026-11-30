@@ -15,7 +15,7 @@ export function formatStorePrice(amount: number, lang: StorefrontLang = "bn"): s
 export const STOREFRONT_TEXT = {
   bn: {
     storeName: "Gramayon",
-    storeSubtitle: "আমার নিজের বাসায় তৈরী গুড়, গলাকাটা দাম মুক্ত",
+    storeSubtitle: "ঐতিহ্যের স্বাদ, বাংলার ঘরে ঘরে",
     hotlineLabel: "সরাসরি ফোন করুন",
     hotlineNumber: "01712-345678",
     langToggle: "English",
@@ -150,7 +150,7 @@ export const STOREFRONT_TEXT = {
     introBadge: "ঐতিহ্যবাহী খাঁটি গুড়ের বিশ্বস্ত ঠিকানা",
     introHeroTitle: "বাঘার ঐতিহ্যবাহী খেজুরের খাঁটি গুড়",
     introHeroSubtitle:
-      "আমার নিজের বাসায় তৈরী গুড়, গলাকাটা দাম মুক্ত",
+      "ঐতিহ্যের স্বাদ, বাংলার ঘরে ঘরে",
     introOriginBadge: "বাঘা, রাজশাহী থেকে সরাসরি",
     introPurityBadge: "১০০% চিনি ও কেমিক্যালমুক্ত",
     introCodBadge: "দেখে মূল্য পরিশোধ (COD)",
