@@ -557,7 +557,7 @@ export function ProductCard({
             whileInView={{ opacity: 1, scale: 1, y: 0 }}
             viewport={{ once: false, amount: "some" }}
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-[340px] xs:max-w-[380px] sm:max-w-md md:max-w-none aspect-[4/3] sm:aspect-square md:aspect-[4/3] lg:aspect-square max-h-[280px] xs:max-h-[320px] sm:max-h-[360px] md:max-h-[380px] lg:max-h-[460px] mx-auto"
+            className="relative w-full max-w-[340px] xs:max-w-[380px] sm:max-w-md md:max-w-none aspect-[3/4] sm:aspect-square md:aspect-[4/3] lg:aspect-square max-h-[420px] xs:max-h-[460px] sm:max-h-[360px] md:max-h-[380px] lg:max-h-[460px] mx-auto"
           >
             {/* Subtle Warm Glow Behind Jar */}
             <div className="absolute inset-0 bg-amber-400/20 dark:bg-amber-600/15 rounded-full blur-3xl transform scale-90 pointer-events-none" />
@@ -580,7 +580,7 @@ export function ProductCard({
                             alt={`${displayName} - ${imgIdx + 1}`}
                             fill
                             priority={priority && imgIdx === 0}
-                            className="object-cover transition-transform duration-700 hover:scale-105"
+                            className="object-contain transition-transform duration-700"
                             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 512px"
                           />
                         </div>
@@ -616,7 +616,7 @@ export function ProductCard({
                   alt={displayName}
                   fill
                   priority={priority}
-                  className="object-cover transition-transform duration-700 hover:scale-105"
+                  className="object-contain transition-transform duration-700"
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 512px"
                 />
               </div>
