@@ -557,7 +557,7 @@ export function ProductCard({
             whileInView={{ opacity: 1, scale: 1, y: 0 }}
             viewport={{ once: false, amount: "some" }}
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="relative w-full max-w-[340px] xs:max-w-[380px] sm:max-w-md md:max-w-none aspect-[4/3] sm:aspect-[4/3] md:aspect-[4/3] lg:aspect-square max-h-[280px] xs:max-h-[320px] sm:max-h-[360px] md:max-h-[380px] lg:max-h-[460px] mx-auto rounded-3xl overflow-hidden bg-amber-100/70 dark:bg-amber-950/30"
+            className="relative w-full max-w-[340px] xs:max-w-[380px] sm:max-w-md md:max-w-none aspect-[4/3] sm:aspect-square md:aspect-[4/3] lg:aspect-square max-h-[280px] xs:max-h-[320px] sm:max-h-[360px] md:max-h-[380px] lg:max-h-[460px] mx-auto"
           >
             {/* Subtle Warm Glow Behind Jar */}
             <div className="absolute inset-0 bg-amber-400/20 dark:bg-amber-600/15 rounded-full blur-3xl transform scale-90 pointer-events-none" />
@@ -574,13 +574,13 @@ export function ProductCard({
                   <CarouselContent className="-ml-0 h-full w-full">
                     {imagesList.map((imgSrc, imgIdx) => (
                       <CarouselItem key={imgIdx} className="pl-0 h-full w-full">
-                        <div className="relative w-full h-full rounded-3xl overflow-hidden drop-shadow-[0_15px_22px_rgba(120,53,15,0.22)] bg-amber-100/70 dark:bg-amber-950/30">
+                        <div className="relative w-full h-full rounded-2xl sm:rounded-3xl overflow-hidden drop-shadow-[0_15px_22px_rgba(120,53,15,0.22)] bg-amber-100/50">
                           <Image
                             src={imgSrc}
                             alt={`${displayName} - ${imgIdx + 1}`}
                             fill
                             priority={priority && imgIdx === 0}
-                            className="object-contain transition-transform duration-700"
+                            className="object-cover transition-transform duration-700 hover:scale-105"
                             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 512px"
                           />
                         </div>
@@ -610,13 +610,13 @@ export function ProductCard({
               </div>
             ) : (
               /* Single Image Showcase */
-              <div className="absolute inset-0 w-full h-full rounded-3xl overflow-hidden drop-shadow-[0_15px_22px_rgba(120,53,15,0.22)] bg-amber-100/70 dark:bg-amber-950/30">
+              <div className="absolute inset-0 w-full h-full rounded-2xl sm:rounded-3xl overflow-hidden drop-shadow-[0_15px_22px_rgba(120,53,15,0.22)] bg-amber-100/50">
                 <Image
                   src={product.image}
                   alt={displayName}
                   fill
                   priority={priority}
-                  className="object-contain transition-transform duration-700"
+                  className="object-cover transition-transform duration-700 hover:scale-105"
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 512px"
                 />
               </div>
