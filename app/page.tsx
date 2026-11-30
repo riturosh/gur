@@ -1,6 +1,5 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Product, ProductLoading } from "@/components/storefront/product";
+import { Product } from "@/components/storefront/product";
 import { buildPageSeoMetadata, getCachedSeoSettings } from "@/lib/seo-settings";
 
 export const instant = true;
@@ -20,9 +19,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function HomePage() {
-  return (
-    <Suspense fallback={<ProductLoading />}>
-      <Product autoScrollToProduct={false} />
-    </Suspense>
-  );
+  return <Product autoScrollToProduct={false} />;
 }
