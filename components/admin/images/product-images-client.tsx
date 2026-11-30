@@ -914,6 +914,21 @@ export function ProductImagesClient() {
                   {file.assignedProduct && (
                     <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-background" />
                   )}
+                  <button
+                    type="button"
+                    aria-label={`Delete ${file.name} from ImageKit`}
+                    title="Delete asset permanently"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (confirm(`Permanently delete "${file.name}" from ImageKit?`)) {
+                        deleteIkFileMutation.mutate(file);
+                      }
+                    }}
+                    disabled={deleteIkFileMutation.isPending}
+                    className="absolute top-2 right-2 z-20 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-red-600 text-white shadow-md opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-red-700 disabled:opacity-50 transition-opacity"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
               ))}
             </div>
@@ -1230,6 +1245,21 @@ export function ProductImagesClient() {
                   {img.is_primary && (
                     <span className="absolute top-2 left-2 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-background" />
                   )}
+                  <button
+                    type="button"
+                    aria-label={`Remove image from ${img.product?.name || "product"}`}
+                    title="Remove from product"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (confirm(`Remove this image from ${img.product?.name || "product"}?`)) {
+                        deleteAssignedMutation.mutate(img);
+                      }
+                    }}
+                    disabled={deleteAssignedMutation.isPending}
+                    className="absolute top-2 right-2 z-20 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-red-600 text-white shadow-md opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-red-700 disabled:opacity-50 transition-opacity"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
               ))}
             </div>
