@@ -94,7 +94,8 @@ export function IntroSection({
             height={563}
             priority
             fetchPriority="high"
-            sizes="(max-width: 640px) 94vw, 760px"
+            quality={65}
+            sizes="(max-width: 640px) 94vw, (max-width: 1024px) 88vw, 896px"
             className="block w-full aspect-[16/9] object-cover object-center"
           />
         </div>
