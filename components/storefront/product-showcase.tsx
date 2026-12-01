@@ -38,6 +38,25 @@ const CartSheet = dynamic(
 
 const emptySubscribe = () => () => {};
 
+function getSectionOffset(container: HTMLElement, index: number): number {
+  const section = container.children.item(index) as HTMLElement | null;
+  if (!section) return index * (container.clientHeight || window.innerHeight);
+  return section.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+}
+
+function getNearestSectionIndex(container: HTMLElement, totalSections: number): number {
+  let nearestIndex = 0;
+  let nearestDistance = Number.POSITIVE_INFINITY;
+  for (let index = 0; index < totalSections; index += 1) {
+    const distance = Math.abs(getSectionOffset(container, index) - container.scrollTop);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearestIndex = index;
+    }
+  }
+  return nearestIndex;
+}
+
 interface ProductShowcaseProps {
   products: StorefrontProduct[];
   defaultHotline?: string;
@@ -112,9 +131,7 @@ export function ProductShowcase({
     if (!container) return;
 
     const handleScroll = () => {
-      const scrollPos = container.scrollTop;
-      const height = container.clientHeight || window.innerHeight;
-      const idx = Math.round(scrollPos / height);
+      const idx = getNearestSectionIndex(container, totalSections);
       setActiveSectionIndex(Math.max(0, Math.min(totalSections - 1, idx)));
     };
 
@@ -126,8 +143,7 @@ export function ProductShowcase({
   const scrollToSection = (sectionIndex: number) => {
     const container = containerRef.current;
     if (!container) return;
-    const height = container.clientHeight || window.innerHeight;
-    container.scrollTo({ top: sectionIndex * height, behavior: "smooth" });
+    container.scrollTo({ top: getSectionOffset(container, sectionIndex), behavior: "smooth" });
     if (sectionIndex === 0) {
       const overviewEl = container.querySelector("#storefront-overview") || container.querySelector("#intro");
       if (overviewEl) {
@@ -247,13 +263,12 @@ export function ProductShowcase({
         }
       }
 
-      const height = container.clientHeight || window.innerHeight;
-      const currentIdx = Math.round(container.scrollTop / height);
+      const currentIdx = getNearestSectionIndex(container, totalSections);
 
       if (e.deltaY > 0 && currentIdx < totalSections - 1) {
         e.preventDefault();
         isScrolling = true;
-        container.scrollTo({ top: (currentIdx + 1) * height, behavior: "smooth" });
+        container.scrollTo({ top: getSectionOffset(container, currentIdx + 1), behavior: "smooth" });
         clearTimeout(scrollTimeout);
         scrollTimeout = setTimeout(() => {
           isScrolling = false;
@@ -261,7 +276,7 @@ export function ProductShowcase({
       } else if (e.deltaY < 0 && currentIdx > 0) {
         e.preventDefault();
         isScrolling = true;
-        container.scrollTo({ top: (currentIdx - 1) * height, behavior: "smooth" });
+        container.scrollTo({ top: getSectionOffset(container, currentIdx - 1), behavior: "smooth" });
         clearTimeout(scrollTimeout);
         scrollTimeout = setTimeout(() => {
           isScrolling = false;
@@ -288,8 +303,7 @@ export function ProductShowcase({
         return;
       }
 
-      const height = container.clientHeight || window.innerHeight;
-      const currentIdx = Math.round(container.scrollTop / height);
+      const currentIdx = getNearestSectionIndex(container, totalSections);
 
       // If user is inside any scrollable section (overview, product card, checkout), let keyboard scroll the inner content first
       const currentSectionEl = container.children[currentIdx] as HTMLElement | null;
@@ -308,12 +322,12 @@ export function ProductShowcase({
       if (e.key === "ArrowDown" || e.key === "PageDown") {
         if (currentIdx < totalSections - 1) {
           e.preventDefault();
-          container.scrollTo({ top: (currentIdx + 1) * height, behavior: "smooth" });
+          container.scrollTo({ top: getSectionOffset(container, currentIdx + 1), behavior: "smooth" });
         }
       } else if (e.key === "ArrowUp" || e.key === "PageUp") {
         if (currentIdx > 0) {
           e.preventDefault();
-          container.scrollTo({ top: (currentIdx - 1) * height, behavior: "smooth" });
+          container.scrollTo({ top: getSectionOffset(container, currentIdx - 1), behavior: "smooth" });
         }
       }
     };
