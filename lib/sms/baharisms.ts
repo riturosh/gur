@@ -95,9 +95,10 @@ export async function bahariSendSms(params: {
   if (sender) body.sender_id = sender;
   // The caller may provide a stable key for timeout retries. Otherwise request() creates one.
   const result = await request("/sms/send", { method: "POST", body, idempotency: true });
-  if (!result.success && result.code === "CARRIER_UNCONFIRMED" && result.data?.message_id) {
-    const lookup = await bahariGetMessage(String(result.data.message_id));
-    return { ...result, data: { ...(result.data || {}), lookup: lookup.data || lookup } };
+  const carrierData = result.data as { message_id?: string } | undefined;
+  if (!result.success && result.code === "CARRIER_UNCONFIRMED" && carrierData?.message_id) {
+    const lookup = await bahariGetMessage(String(carrierData.message_id));
+    return { ...result, data: { ...carrierData, lookup: lookup.data || lookup } };
   }
   return result;
 }
