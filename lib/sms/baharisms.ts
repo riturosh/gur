@@ -50,9 +50,9 @@ async function request<T>(path: string, options: {
       const code = String(json?.error || "HTTP_ERROR");
       const message = String(json?.message || `Bahari SMS request failed (${response.status}).`);
       const retryAfter = Number(response.headers.get("Retry-After") || 0);
-      const retryable = response.status === 429 || response.status === 503 || response.status >= 500;
+      const retryable = code !== "CARRIER_UNCONFIRMED" && response.status !== 502 && (response.status === 429 || response.status === 503 || response.status >= 500);
       if (!retryable || attempt === retryDelays.length - 1) {
-        return { success: false, code, error: message, status: response.status, retryAfter };
+        return { success: false, code, error: message, status: response.status, retryAfter, data: json?.data };
       }
       if (response.status === 429 && retryAfter > 0) {
         await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000));
@@ -92,7 +92,12 @@ export async function bahariSendSms(params: {
   const sender = params.senderId?.trim() || process.env.BAHARI_SMS_SENDER_ID?.trim();
   if (sender) body.sender_id = sender;
   // The caller may provide a stable key for timeout retries. Otherwise request() creates one.
-  return request("/sms/send", { method: "POST", body, idempotency: true });
+  const result = await request("/sms/send", { method: "POST", body, idempotency: true });
+  if (!result.success && result.code === "CARRIER_UNCONFIRMED" && result.data?.message_id) {
+    const lookup = await bahariGetMessage(String(result.data.message_id));
+    return { ...result, data: { ...(result.data || {}), lookup: lookup.data || lookup } };
+  }
+  return result;
 }
 
 export async function bahariSendBulk(params: { to: string[]; message: string; type?: BahariSmsType; name?: string; senderId?: string }) {
