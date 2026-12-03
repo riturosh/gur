@@ -138,7 +138,7 @@ export function AdminSmsBalance() {
                 SMS Gateway Balance
               </h4>
               <p className="text-[10px] text-muted-foreground mt-0.5">
-                SMSBangladesh REST API
+                Active SMS Gateway
               </p>
             </div>
           </div>
@@ -195,7 +195,7 @@ export function AdminSmsBalance() {
           {isSuccess && isLow && (
             <div className="flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 p-2 rounded border border-amber-300/50 mt-2">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />
-              <span>Balance is running low (&lt; ৳50). Re-charge via SMSBangladesh to ensure continuous customer notifications.</span>
+              <span>Balance is running low (&lt; ৳50). Re-charge via the active SMS gateway to ensure continuous customer notifications.</span>
             </div>
           )}
 
@@ -205,7 +205,7 @@ export function AdminSmsBalance() {
               <div className="space-y-0.5">
                 <span className="font-semibold block">Failed to read balance</span>
                 <span className="text-[10px] leading-tight block text-rose-600/90 dark:text-rose-400/90">
-                  {data?.error || "Please verify SMSBangladesh API credentials in settings."}
+                  {data?.error || "Please verify SMS provider credentials in settings."}
                 </span>
               </div>
             </div>
@@ -228,12 +228,12 @@ export function AdminSmsBalance() {
             <span>SMS Settings</span>
           </Link>
           <a
-            href="http://panel.smsbangladesh.com"
+            href="https://baharisms.com/dashboard"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center gap-1.5 h-7 px-2 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-medium transition-colors shadow-xs"
           >
-            <span>Recharge</span>
+            <span>SMS Dashboard</span>
             <ExternalLink className="h-3 w-3" />
           </a>
         </div>
