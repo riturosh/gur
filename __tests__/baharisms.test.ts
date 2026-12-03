@@ -24,7 +24,7 @@ describe("BahariSMS client", () => {
     vi.stubEnv("BAHARI_SMS_API_KEY", "test-secret");
     const fetchMock = vi.fn().mockResolvedValue(failure(422, "OTP_BRAND_REQUIRED", "Add brand"));
     vi.stubGlobal("fetch", fetchMock);
-    const result = await bahariSendSms({ to: "01700000000", message: "Your code is 1234", type: "otp" });
+    const result = await bahariSendSms({ to: "01700000000", message: "Order update" });
     expect(result.status).toBe(422);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
