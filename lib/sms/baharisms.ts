@@ -79,7 +79,16 @@ export async function bahariSendSms(params: {
   const message = params.message.trim();
   if (!to) return { success: false, code: "INVALID_PHONE", error: "Invalid Bangladeshi mobile number." };
   if (!message || message.length > 1600) return { success: false, code: "VALIDATION_FAILED", error: "SMS text must contain 1–1600 characters." };
-  const body: Record<string, unknown> = { to, message, type: params.type || "transactional" };
+  const type = params.type || "transactional";
+  let finalMessage = message;
+  if (type === "otp") {
+    const brand = process.env.BAHARI_SMS_BRAND?.trim();
+    if (!brand) return { success: false, code: "CONFIG_ERROR", error: "BAHARI_SMS_BRAND is required for OTP messages." };
+    if (!finalMessage.toLocaleLowerCase().includes(brand.toLocaleLowerCase())) {
+      finalMessage = `${brand}: ${finalMessage}`;
+    }
+  }
+  const body: Record<string, unknown> = { to, message: finalMessage, type };
   const sender = params.senderId?.trim() || process.env.BAHARI_SMS_SENDER_ID?.trim();
   if (sender) body.sender_id = sender;
   // The caller may provide a stable key for timeout retries. Otherwise request() creates one.
