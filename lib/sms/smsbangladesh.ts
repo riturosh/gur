@@ -647,3 +647,47 @@ export async function dispatchOrderStatusSms(
         order_id: finalOrderUuid,
         order_number: orderNumber,
         recipient_phone: normalizedPhone,
+        status_event: status,
+        message_text: renderedMessage,
+        gateway: config.gateway || "smsbangladesh",
+        bahari_message_id: config.gateway === "baharisms" ? (sendResult.rawResponse?.message_id || null) : null,
+        sender_id: config.senderId,
+        is_success: sendResult.success,
+        response_code: sendResult.responseCode || null,
+        campaign_cost: sendResult.campaignCost || 0,
+        api_response: sendResult.rawResponse || null,
+        error_message: sendResult.error || null,
+        created_at: nowIso,
+      });
+    } catch (logErr) {
+      console.warn("[dispatchOrderStatusSms] Failed to insert into sms_logs:", logErr);
+    }
+
+    if (finalOrderUuid) {
+      try {
+        const eventMsg = sendResult.success
+          ? `SMS Notification sent (${status.toUpperCase()}): "${renderedMessage.slice(0, 80)}..."`
+          : `SMS Notification failed (${status.toUpperCase()}): ${sendResult.error || "Gateway error"}`;
+        await supabaseAdmin.from("order_events").insert({
+          order_id: finalOrderUuid,
+          event_type: "sms_sent",
+          to_value: status,
+          message: eventMsg,
+          actor_id: null,
+        });
+        const currentAttr = (orderRow?.attribution && typeof orderRow.attribution === "object") ? orderRow.attribution : {};
+        const currentSmsSent = currentAttr.sms_sent || {};
+        const updatedAttr: Record<string, any> = { ...currentAttr };
+        if (finalTrackingUrl) updatedAttr.short_tracking_url = finalTrackingUrl;
+        if (sendResult.success) updatedAttr.sms_sent = { ...currentSmsSent, [status]: nowIso };
+        if (sendResult.success || (finalTrackingUrl && !orderRow?.attribution?.short_tracking_url)) {
+          await supabaseAdmin.from("orders").update({ attribution: updatedAttr }).eq("id", finalOrderUuid);
+        }
+      } catch (eventErr) {
+        console.warn("[dispatchOrderStatusSms] Failed to update order timeline/attribution:", eventErr);
+      }
+    }
+  }
+
+  return sendResult;
+}
