@@ -1418,13 +1418,13 @@ export default function SettingsPage() {
                     </div>
                     <div>
                       <CardTitle className="text-base flex items-center gap-2">
-                        SMSBangladesh Gateway & Customer Messaging
+                        {smsGateway === "baharisms" ? "BahariSMS Gateway & Customer Messaging" : "SMSBangladesh Gateway & Customer Messaging"}
                         <Badge variant="outline" className="text-[10px] bg-sky-100 text-sky-800 border-sky-300">
                           REST API v1
                         </Badge>
                       </CardTitle>
                       <CardDescription>
-                        Direct HTTP GET integration via panel.smsbangladesh.com for automated Bangladeshi transactional SMS
+                        {smsGateway === "baharisms" ? "Secure JSON API integration via baharisms.com for Bangladeshi transactional SMS." : "Direct HTTP GET integration via panel.smsbangladesh.com for automated Bangladeshi transactional SMS"}
                       </CardDescription>
                     </div>
                   </div>
