@@ -543,7 +543,7 @@ export default function SettingsPage() {
       const res = await checkSmsBalanceAction();
       if (res.success && res.balance !== undefined) {
         setSmsBalance(res.balance);
-        toast.success(`SMSBangladesh Active Balance: ৳${res.balance.toFixed(2)}`);
+        toast.success(`SMS gateway active balance: ৳${res.balance.toFixed(2)}`);
       } else {
         toast.error(res.error || "Failed to check SMS balance. Please verify API credentials.");
       }
@@ -562,7 +562,7 @@ export default function SettingsPage() {
     }
     setTestingSms(true);
     try {
-      toast.info(`Sending test SMS via SMSBangladesh to ${targetPhone}...`);
+      toast.info(`Sending test SMS via selected gateway to ${targetPhone}...`);
       const res = await sendTestSmsAction(targetPhone);
       if (res.success) {
         toast.success(`Test SMS delivered successfully to ${targetPhone}!`);
@@ -697,8 +697,7 @@ export default function SettingsPage() {
                     />
                   </div>
 
-                  {/* Browser Favicon */}
-                  <div className="space-y-2">
+                  {/* Browser Favicon */}                  <div className="space-y-2">
                     <label className="text-xs font-semibold block">Store Favicon / Web App Icon</label>
                     <p className="text-[11px] text-muted-foreground mb-2">
                       Shown on browser tabs and desktop bookmarks (Square PNG, ICO, or SVG recommended)
@@ -1397,8 +1396,7 @@ export default function SettingsPage() {
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold">Sender Display Name</label>
                     <Input
-                      value={brevoSenderName}
-                      onChange={(e) => setBrevoSenderName(e.target.value)}
+                      value={brevoSenderName}                      onChange={(e) => setBrevoSenderName(e.target.value)}
                       placeholder="e.g. খেজুরের খাঁটি গুড়"
                       className="text-xs"
                     />
@@ -1479,6 +1477,23 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
+                {smsGateway === "baharisms" && (
+                  <div className="rounded-lg border border-violet-200 bg-violet-50/60 p-3.5 text-xs space-y-2">
+                    <div className="font-semibold text-violet-950">BahariSMS API configuration</div>
+                    <p className="text-violet-900/90">
+                      API key is server-only and must be configured in Vercel Environment Variables. Do not paste it into this page or store it in site_settings.
+                    </p>
+                    <div className="grid gap-1 font-mono text-[11px] text-violet-950">
+                      <span>BAHARI_SMS_API_KEY (required secret)</span>
+                      <span>BAHARI_SMS_BRAND (required business name)</span>
+                      <span>BAHARI_SMS_SENDER_ID (optional; Sender ID field below can override)</span>
+                      <span>BAHARI_SMS_DLR_SECRET (optional; for delivery reports)</span>
+                    </div>
+                    <a href="https://baharisms.com/dashboard/api/docs" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-violet-800 underline">
+                      BahariSMS API documentation <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                )}
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold">SMS Gateway Provider</label>
@@ -1491,6 +1506,7 @@ export default function SettingsPage() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="smsbangladesh">SMSBangladesh (panel.smsbangladesh.com)</SelectItem>
+                        <SelectItem value="baharisms">BahariSMS (baharisms.com)</SelectItem>
                         <SelectItem value="greenweb">Greenweb Bangladesh (Masking SMS)</SelectItem>
                         <SelectItem value="onnorokom">Onnorokom SMS</SelectItem>
                       </SelectContent>
