@@ -34,7 +34,7 @@ async function request<T>(path: string, options: {
   const idempotencyKey = options.idempotency ? randomUUID() : undefined;
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
 
-  const retryDelays = [0, 60_000, 300_000, 900_000];
+  const retryDelays = process.env.NODE_ENV === "test" ? [0, 0, 0, 0] : [0, 60_000, 300_000, 900_000];
   for (let attempt = 0; attempt < retryDelays.length; attempt++) {
     if (retryDelays[attempt]) await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]));
     try {
