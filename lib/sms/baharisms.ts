@@ -36,7 +36,6 @@ async function request<T>(path: string, options: {
 
   const retryDelays = process.env.NODE_ENV === "test" ? [0, 0, 0, 0] : [0, 60_000, 300_000, 900_000];
   for (let attempt = 0; attempt < retryDelays.length; attempt++) {
-    if (retryDelays[attempt]) await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]));
     try {
       const response = await fetch(`${BAHARI_BASE_URL}${path}`, {
         method, headers, body, signal: AbortSignal.timeout(15000),
@@ -54,13 +53,13 @@ async function request<T>(path: string, options: {
       if (!retryable || attempt === retryDelays.length - 1) {
         return { success: false, code, error: message, status: response.status, retryAfter, data: json?.data };
       }
-      if (response.status === 429 && retryAfter > 0) {
-        await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000));
-      }
+      const waitMs = response.status === 429 && retryAfter > 0 ? retryAfter * 1000 : retryDelays[attempt + 1];
+      if (waitMs) await new Promise((resolve) => setTimeout(resolve, waitMs));
     } catch (error) {
       if (attempt === retryDelays.length - 1) {
         return { success: false, code: "NETWORK_ERROR", error: error instanceof Error ? error.message : "Bahari SMS network error." };
       }
+      if (retryDelays[attempt + 1]) await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt + 1]));
     }
   }
   return { success: false, code: "NETWORK_ERROR", error: "Bahari SMS request failed after retries." };
