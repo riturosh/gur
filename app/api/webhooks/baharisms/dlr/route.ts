@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { verifyBahariDlr } from "@/lib/sms/baharisms";
 
-export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
   const rawBody = await request.text();
