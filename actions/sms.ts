@@ -170,14 +170,13 @@ export async function sendTestSmsAction(
     const config = await getSmsConfig();
     const testText =
       customMessage?.trim() ||
-      "খেজুরের খাঁটি গুড় টেস্ট মেসেজ: SMSBangladesh গেটওয়ে সফলভাবে কানেক্ট হয়েছে।";
+      "ঋতুরস টেস্ট মেসেজ: SMS Gateway সফলভাবে কানেক্ট হয়েছে।";
 
     const result = await sendSmsBangladesh({
       to: normalizedPhone,
       message: testText,
       senderId: config.senderId,
     });
-
     // Log the test SMS to public.sms_logs
     if (supabaseAdmin) {
       try {
@@ -185,7 +184,7 @@ export async function sendTestSmsAction(
           recipient_phone: normalizedPhone,
           status_event: "test",
           message_text: testText,
-          gateway: "smsbangladesh",
+          gateway: config.gateway || "smsbangladesh",
           sender_id: config.senderId,
           is_success: result.success,
           response_code: result.responseCode || null,
@@ -311,7 +310,7 @@ export async function sendManualOrderSmsAction(params: {
         recipient_phone: normalizedPhone,
         status_event: "manual",
         message_text: renderedText,
-        gateway: "smsbangladesh",
+        gateway: config.gateway || "smsbangladesh",
         sender_id: config.senderId,
         is_success: sendRes.success,
         response_code: sendRes.responseCode || null,
