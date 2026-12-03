@@ -2,6 +2,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { isValidUuid, sanitizePostgrestFilterTerm } from "@/lib/security";
 import { normalizeSiteUrl } from "@/lib/site-url";
 import { shortenTrackingUrl } from "@/lib/url-shortener";
+import { bahariBalance, bahariSendSms } from "@/lib/sms/baharisms";
 
 export type OrderSmsStatus = "placed" | "confirmed" | "shipped" | "delivered" | "manual" | "test";
 
@@ -177,8 +178,7 @@ export async function getSmsConfig(): Promise<SmsBangladeshConfig> {
         dbUser = String(dict.get("notifications.smsbangladesh_user") || "").replace(/^"|"$/g, "").trim();
       }
       if (dict.has("notifications.smsbangladesh_password")) {
-        dbPass = String(dict.get("notifications.smsbangladesh_password") || "").replace(/^"|"$/g, "").trim();
-      }
+        dbPass = String(dict.get("notifications.smsbangladesh_password") || "").replace(/^"|"$/g, "").trim();      }
       if (dict.has("notifications.smsbangladesh_from")) {
         dbSender = String(dict.get("notifications.smsbangladesh_from") || "").replace(/^"|"$/g, "").trim();
       }
@@ -289,6 +289,24 @@ export async function sendSmsBangladesh(params: {
     };
   }
 
+  if (config.gateway === "baharisms") {
+    const result = await bahariSendSms({
+      to: params.to,
+      message: params.message,
+      senderId: params.senderId || config.senderId,
+      type: "transactional",
+    });
+    return {
+      success: result.success,
+      message: result.message || result.data?.status || "",
+      responseCode: result.status,
+      campaignCost: Number(result.data?.cost || 0),
+      error: result.error,
+      rawResponse: result.data || result,
+      deliveryStatus: result.data?.status ? [{ MSISDN: String(result.data.to || params.to), Status: result.success ? 1 : 0, StatusText: String(result.data.status) }] : undefined,
+    };
+  }
+
   if (!config.user || !config.password) {
     return {
       success: false,
@@ -357,8 +375,7 @@ export async function sendSmsBangladesh(params: {
       campaignCost,
       deliveryStatus,
       rawResponse: json,
-      error: !success ? String(message || `API error code ${responseCode}`) : undefined,
-    };
+      error: !success ? String(message || `API error code ${responseCode}`) : undefined,    };
   } catch (err: any) {
     console.error("[SMSBangladesh] HTTP dispatch error:", err);
     return {
@@ -373,6 +390,18 @@ export async function sendSmsBangladesh(params: {
  */
 export async function checkSmsBangladeshBalance(): Promise<SmsBalanceResult> {
   const config = await getSmsConfig();
+
+  if (config.gateway === "baharisms") {
+    const result = await bahariBalance();
+    return {
+      success: result.success,
+      balance: Number(result.data?.balance),
+      message: result.message || "BahariSMS balance retrieved.",
+      responseCode: result.status,
+      rawResponse: result.data || result,
+      error: result.error,
+    };
+  }
 
   if (!config.user || !config.password) {
     return {
@@ -618,69 +647,3 @@ export async function dispatchOrderStatusSms(
         order_id: finalOrderUuid,
         order_number: orderNumber,
         recipient_phone: normalizedPhone,
-        status_event: status,
-        message_text: renderedMessage,
-        gateway: "smsbangladesh",
-        sender_id: config.senderId,
-        is_success: sendResult.success,
-        response_code: sendResult.responseCode || null,
-        campaign_cost: sendResult.campaignCost || 0,
-        api_response: sendResult.rawResponse || null,
-        error_message: sendResult.error || null,
-        created_at: nowIso,
-      });
-    } catch (logErr) {
-      console.warn("[dispatchOrderStatusSms] Failed to insert into sms_logs:", logErr);
-    }
-
-    // 7. Record Order Event and Update Deduplication & Tracking URL Attribution
-    if (finalOrderUuid) {
-      try {
-        const eventMsg = sendResult.success
-          ? `SMS Notification sent (${status.toUpperCase()}): "${renderedMessage.slice(0, 80)}..."`
-          : `SMS Notification failed (${status.toUpperCase()}): ${sendResult.error || "Gateway error"}`;
-
-        await supabaseAdmin.from("order_events").insert({
-          order_id: finalOrderUuid,
-          event_type: "sms_sent",
-          to_value: status,
-          message: eventMsg,
-          actor_id: null,
-        });
-
-        const currentAttr = (orderRow?.attribution && typeof orderRow.attribution === "object")
-          ? orderRow.attribution
-          : {};
-        const currentSmsSent = currentAttr.sms_sent || {};
-
-        const updatedAttr: Record<string, any> = {
-          ...currentAttr,
-        };
-
-        if (finalTrackingUrl) {
-          updatedAttr.short_tracking_url = finalTrackingUrl;
-        }
-
-        if (sendResult.success) {
-          updatedAttr.sms_sent = {
-            ...currentSmsSent,
-            [status]: nowIso,
-          };
-        }
-
-        if (sendResult.success || (finalTrackingUrl && !orderRow?.attribution?.short_tracking_url)) {
-          await supabaseAdmin
-            .from("orders")
-            .update({
-              attribution: updatedAttr,
-            })
-            .eq("id", finalOrderUuid);
-        }
-      } catch (eventErr) {
-        console.warn("[dispatchOrderStatusSms] Failed to update order timeline/attribution:", eventErr);
-      }
-    }
-  }
-
-  return sendResult;
-}
