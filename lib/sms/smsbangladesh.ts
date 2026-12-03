@@ -650,7 +650,7 @@ export async function dispatchOrderStatusSms(
         status_event: status,
         message_text: renderedMessage,
         gateway: config.gateway || "smsbangladesh",
-        bahari_message_id: config.gateway === "baharisms" ? (sendResult.rawResponse?.message_id || null) : null,
+        ...(config.gateway === "baharisms" ? { bahari_message_id: sendResult.rawResponse?.message_id || null } : {}),
         sender_id: config.senderId,
         is_success: sendResult.success,
         response_code: sendResult.responseCode || null,
