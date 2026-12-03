@@ -72,6 +72,13 @@ export function normalizeBahariPhone(input: string): string | null {
   return /^8801[3-9]\d{8}$/.test(normalized) ? `+${normalized}` : null;
 }
 
+function applyOtpBrand(message: string, type?: BahariSmsType): string {
+  if (type !== "otp") return message;
+  const brand = process.env.BAHARI_SMS_BRAND?.trim();
+  if (!brand) throw new Error("BAHARI_SMS_BRAND is required for OTP messages.");
+  return message.toLocaleLowerCase().includes(brand.toLocaleLowerCase()) ? message : `${brand}: ${message}`;
+}
+
 export async function bahariSendSms(params: {
   to: string; message: string; type?: BahariSmsType; senderId?: string; idempotencyKey?: string;
 }): Promise<BahariResult> {
@@ -80,13 +87,9 @@ export async function bahariSendSms(params: {
   if (!to) return { success: false, code: "INVALID_PHONE", error: "Invalid Bangladeshi mobile number." };
   if (!message || message.length > 1600) return { success: false, code: "VALIDATION_FAILED", error: "SMS text must contain 1–1600 characters." };
   const type = params.type || "transactional";
-  let finalMessage = message;
-  if (type === "otp") {
-    const brand = process.env.BAHARI_SMS_BRAND?.trim();
-    if (!brand) return { success: false, code: "CONFIG_ERROR", error: "BAHARI_SMS_BRAND is required for OTP messages." };
-    if (!finalMessage.toLocaleLowerCase().includes(brand.toLocaleLowerCase())) {
-      finalMessage = `${brand}: ${finalMessage}`;
-    }
+  let finalMessage: string;
+  try { finalMessage = applyOtpBrand(message, type); } catch (error) {
+    return { success: false, code: "CONFIG_ERROR", error: error instanceof Error ? error.message : "OTP brand is not configured." };
   }
   const body: Record<string, unknown> = { to, message: finalMessage, type };
   const sender = params.senderId?.trim() || process.env.BAHARI_SMS_SENDER_ID?.trim();
@@ -101,14 +104,16 @@ export async function bahariSendSms(params: {
 }
 
 export async function bahariSendBulk(params: { to: string[]; message: string; type?: BahariSmsType; name?: string; senderId?: string }) {
-  const body: Record<string, unknown> = { to: params.to, message: params.message, type: params.type || "promotional" };
+  const type = params.type || "promotional";
+  const message = applyOtpBrand(params.message, type);
+  const body: Record<string, unknown> = { to: params.to, message, type };
   if (params.name) body.name = params.name;
   const sender = params.senderId || process.env.BAHARI_SMS_SENDER_ID;
   if (sender) body.sender_id = sender;
   return request("/sms/bulk", { method: "POST", body, idempotency: true });
 }
 export const bahariCheckText = (message: string, type?: BahariSmsType, senderId?: string) =>
-  request("/sms/check", { method: "POST", body: { message, ...(type ? { type } : {}), ...(senderId ? { sender_id: senderId } : {}) } });
+  request("/sms/check", { method: "POST", body: { message: applyOtpBrand(message, type), ...(type ? { type } : {}), ...(senderId ? { sender_id: senderId } : {}) } });
 export const bahariEstimate = (message: string, to?: string[]) =>
   request("/sms/estimate", { method: "POST", body: { message, ...(to?.length ? { to } : {}) } });
 export const bahariBalance = () => request<{ balance: number; currency: string; rate_per_sms: number; sms_available: number }>("/balance");
