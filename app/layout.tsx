@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
-import { Roboto, Hind_Siliguri } from "next/font/google";
+import { Roboto, Noto_Sans_Bengali } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { QueryProvider } from "@/components/providers/query-provider";
@@ -21,7 +21,7 @@ const roboto = Roboto({
   display: "swap",
 });
 
-const hindSiliguri = Hind_Siliguri({
+const hindSiliguri = Noto_Sans_Bengali({
   variable: "--font-hind-siliguri",
   subsets: ["bengali"],
   weight: ["300", "400", "500", "600", "700"],
