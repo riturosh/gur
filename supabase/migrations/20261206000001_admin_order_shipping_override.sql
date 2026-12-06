@@ -1,6 +1,6 @@
 -- Per-order delivery charge override for staff-created orders.
 -- Existing storefront RPC calls keep their original signatures and automatic shipping rates.
-CREATE OR REPLACE FUNCTION private.price_cart(p_items jsonb, p_district_id smallint, p_shipping_method_id uuid, p_coupon_code text DEFAULT NULL::text, p_user_id uuid DEFAULT NULL::uuid, p_business_id uuid DEFAULT NULL::uuid, p_phone text DEFAULT NULL::text, p_price_overrides jsonb DEFAULT NULL::jsonb, p_shipping_override numeric DEFAULT NULL::numeric)
+CREATE OR REPLACE FUNCTION private.price_cart_with_shipping_override(p_items jsonb, p_district_id smallint, p_shipping_method_id uuid, p_coupon_code text DEFAULT NULL::text, p_user_id uuid DEFAULT NULL::uuid, p_business_id uuid DEFAULT NULL::uuid, p_phone text DEFAULT NULL::text, p_price_overrides jsonb DEFAULT NULL::jsonb, p_shipping_override numeric DEFAULT NULL::numeric)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
@@ -185,7 +185,7 @@ begin
 end $function$
 ;
 
-CREATE OR REPLACE FUNCTION public.place_order(p_items jsonb, p_customer jsonb, p_shipping_address jsonb, p_shipping_method_id uuid, p_payment_method payment_method DEFAULT 'cod'::payment_method, p_coupon_code text DEFAULT NULL::text, p_customer_note text DEFAULT NULL::text, p_business_id uuid DEFAULT NULL::uuid, p_billing_address jsonb DEFAULT NULL::jsonb, p_attribution jsonb DEFAULT NULL::jsonb, p_channel text DEFAULT 'web'::text, p_for_user uuid DEFAULT NULL::uuid, p_quote_request_id uuid DEFAULT NULL::uuid, p_price_overrides jsonb DEFAULT NULL::jsonb, p_shipping_override numeric DEFAULT NULL::numeric)
+CREATE OR REPLACE FUNCTION public.place_admin_order(p_items jsonb, p_customer jsonb, p_shipping_address jsonb, p_shipping_method_id uuid, p_payment_method payment_method DEFAULT 'cod'::payment_method, p_coupon_code text DEFAULT NULL::text, p_customer_note text DEFAULT NULL::text, p_business_id uuid DEFAULT NULL::uuid, p_billing_address jsonb DEFAULT NULL::jsonb, p_attribution jsonb DEFAULT NULL::jsonb, p_channel text DEFAULT 'web'::text, p_for_user uuid DEFAULT NULL::uuid, p_quote_request_id uuid DEFAULT NULL::uuid, p_price_overrides jsonb DEFAULT NULL::jsonb, p_shipping_override numeric DEFAULT NULL::numeric)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -300,7 +300,7 @@ begin
   end if;
 
   -- price the cart (server-side, always)
-  v_priced := private.price_cart(p_items, v_district, p_shipping_method_id, p_coupon_code, v_customer, p_business_id,
+  v_priced := private.price_cart_with_shipping_override(p_items, v_district, p_shipping_method_id, p_coupon_code, v_customer, p_business_id,
                                  v_phone, case when v_staff then p_price_overrides end, p_shipping_override);
   v_total := (v_priced ->> 'grand_total')::numeric;
 
@@ -423,6 +423,6 @@ begin
 end $function$
 ;
 
-REVOKE ALL ON FUNCTION private.price_cart(jsonb, smallint, uuid, text, uuid, uuid, text, jsonb, numeric) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.place_order(jsonb, jsonb, jsonb, uuid, payment_method, text, text, uuid, jsonb, jsonb, text, uuid, uuid, jsonb, numeric) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.place_order(jsonb, jsonb, jsonb, uuid, payment_method, text, text, uuid, jsonb, jsonb, text, uuid, uuid, jsonb, numeric) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION private.price_cart_with_shipping_override(jsonb, smallint, uuid, text, uuid, uuid, text, jsonb, numeric) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.place_admin_order(jsonb, jsonb, jsonb, uuid, payment_method, text, text, uuid, jsonb, jsonb, text, uuid, uuid, jsonb, numeric) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.place_admin_order(jsonb, jsonb, jsonb, uuid, payment_method, text, text, uuid, jsonb, jsonb, text, uuid, uuid, jsonb, numeric) TO authenticated, service_role;
