@@ -3356,6 +3356,26 @@ export type Database = {
           p_shipping_method_id: string
         }
         Returns: Json
+      },
+      place_admin_order: {
+        Args: {
+          p_attribution?: Json
+          p_billing_address?: Json
+          p_business_id?: string
+          p_channel?: string
+          p_coupon_code?: string
+          p_customer: Json
+          p_customer_note?: string
+          p_for_user?: string
+          p_items: Json
+          p_payment_method?: Database["public"]["Enums"]["payment_method"]
+          p_price_overrides?: Json
+          p_quote_request_id?: string
+          p_shipping_address: Json
+          p_shipping_method_id: string
+          p_shipping_override?: number
+        }
+        Returns: Json
       }
       preview_cart: {
         Args: {
