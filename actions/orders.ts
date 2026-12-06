@@ -1668,9 +1668,7 @@ export async function createAdminOrderAction(savedOrder: Order): Promise<Order> 
   }
 
   const shippingMethods = await fetchRawShippingMethodsInternal(client);
-  const isPickup =
-    (savedOrder.address?.address_line || "").toLowerCase().includes("pickup") ||
-    Number(savedOrder.shipping_total) === 0;
+  const isPickup = (savedOrder.address?.address_line || "").toLowerCase().includes("pickup");
 
   const matchedMethod =
     shippingMethods.find((m) => m.is_pickup === isPickup) ||
@@ -1743,6 +1741,7 @@ export async function createAdminOrderAction(savedOrder: Order): Promise<Order> 
         ? (savedOrder.attribution as any)
         : undefined,
       p_channel: savedOrder.channel || "phone",
+      p_shipping_override: Number(savedOrder.shipping_total ?? 0),
     }
   );
 
