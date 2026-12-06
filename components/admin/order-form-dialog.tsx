@@ -3213,8 +3213,8 @@ export function OrderFormDialog({
       <Dialog open={isProductModalOpen} onOpenChange={setIsProductModalOpen}>
         <DialogContent
           id="dialog-content-product-selection"
-          overlayClassName="z-[55]"
-          className="z-[60] fixed inset-0 top-0 left-0 translate-x-0 translate-y-0 w-[100dvw] h-[100dvh] min-h-0 max-w-none max-h-[100dvh] rounded-none md:fixed md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:inset-auto md:rounded-xl md:w-[70vw] md:max-w-[70vw] md:h-[95vh] md:max-h-[95vh] lg:w-[80vw] lg:max-w-[80vw] lg:h-[95vh] lg:max-h-[95vh] overflow-hidden flex flex-col p-3 sm:p-4 md:p-6"
+          overlayClassName="z-[55] backdrop-blur-none"
+          className="z-[70] fixed inset-0 top-0 left-0 translate-x-0 translate-y-0 w-[100dvw] h-[100dvh] min-h-0 max-w-none max-h-[100dvh] rounded-none md:fixed md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:inset-auto md:rounded-xl md:w-[70vw] md:max-w-[70vw] md:h-[95vh] md:max-h-[95vh] lg:w-[80vw] lg:max-w-[80vw] lg:h-[95vh] lg:max-h-[95vh] overflow-hidden flex flex-col p-3 sm:p-4 md:p-6"
         >
           {(() => {
             const selectedEntries = Object.entries(selectedModalProducts).filter(
