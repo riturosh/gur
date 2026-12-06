@@ -1720,7 +1720,7 @@ export async function createAdminOrderAction(savedOrder: Order): Promise<Order> 
   }
 
   const { data: placeData, error: placeError } = await client.rpc(
-    "place_order",
+    "place_admin_order",
     {
       p_items: pItems,
       p_customer: {
