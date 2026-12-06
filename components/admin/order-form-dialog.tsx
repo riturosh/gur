@@ -3214,7 +3214,7 @@ export function OrderFormDialog({
         <DialogContent
           id="dialog-content-product-selection"
           overlayClassName="z-[55]"
-          className="z-[60] w-screen h-[100dvh] max-w-none max-h-none rounded-none md:rounded-xl md:w-[70vw] md:max-w-[70vw] md:h-[95vh] md:max-h-[95vh] lg:w-[80vw] lg:max-w-[80vw] lg:h-[95vh] lg:max-h-[95vh] overflow-hidden flex flex-col p-3 sm:p-4 md:p-6"
+          className="z-[60] fixed inset-0 top-0 left-0 translate-x-0 translate-y-0 w-[100dvw] h-[100dvh] min-h-0 max-w-none max-h-[100dvh] rounded-none md:fixed md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:inset-auto md:rounded-xl md:w-[70vw] md:max-w-[70vw] md:h-[95vh] md:max-h-[95vh] lg:w-[80vw] lg:max-w-[80vw] lg:h-[95vh] lg:max-h-[95vh] overflow-hidden flex flex-col p-3 sm:p-4 md:p-6"
         >
           {(() => {
             const selectedEntries = Object.entries(selectedModalProducts).filter(
@@ -3230,8 +3230,8 @@ export function OrderFormDialog({
             return (
               <>
                 <DialogHeader className="border-b pb-3 shrink-0">
-                  <div className="flex items-center justify-between">
-                    <DialogTitle className="flex items-center gap-2 text-lg">
+                  <div className="flex items-center justify-between gap-2 pr-8">
+                    <DialogTitle className="flex min-w-0 items-center gap-2 text-base sm:text-lg">
                       <PackageCheck className="h-5 w-5 text-amber-600" />
                       Select Products & Quantities
                     </DialogTitle>
@@ -3259,14 +3259,14 @@ export function OrderFormDialog({
                         className="pl-8 h-9 text-xs"
                       />
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex w-full sm:w-auto flex-wrap items-center gap-1.5 shrink-0">
                       <Select
                         value={packageTypeFilter}
                         onValueChange={(val) => {
                           if (val) setPackageTypeFilter(val);
                         }}
                       >
-                        <SelectTrigger id="modal-package-type-filter" className="h-9 text-xs font-medium w-32 bg-background">
+                        <SelectTrigger id="modal-package-type-filter" className="h-9 text-xs font-medium w-[calc(50%-0.25rem)] sm:w-32 bg-background">
                           <SelectValue placeholder="All Packaging" />
                         </SelectTrigger>
                         <SelectContent className="z-[70]">
@@ -3283,7 +3283,7 @@ export function OrderFormDialog({
                         variant="outline"
                         size="sm"
                         onClick={handleSelectAllFiltered}
-                        className="h-9 text-xs cursor-pointer"
+                        className="h-9 flex-1 sm:flex-none text-xs cursor-pointer"
                       >
                         <CheckSquare className="h-3.5 w-3.5 mr-1 text-amber-600" />
                         Select All Filtered
@@ -3295,7 +3295,7 @@ export function OrderFormDialog({
                           variant="ghost"
                           size="sm"
                           onClick={handleClearSelection}
-                          className="h-9 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                          className="h-9 flex-1 sm:flex-none text-xs text-muted-foreground hover:text-foreground cursor-pointer"
                         >
                           Clear All
                         </Button>
@@ -3314,7 +3314,7 @@ export function OrderFormDialog({
                   </div>
 
                   {/* Grouped Product Cards List */}
-                  <div className="flex-1 overflow-y-auto pr-1 space-y-3 min-h-0 pb-4">
+                  <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y pr-1 space-y-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
                     {filteredGroupedProducts.length === 0 ? (
                       <div className="p-8 text-center border border-dashed rounded-xl bg-muted/20 space-y-2">
                         <PackageCheck className="h-8 w-8 text-muted-foreground mx-auto" />
