@@ -2910,9 +2910,10 @@ export function OrderFormDialog({
                               />
                             </div>
                             <FormFieldError errors={field.state.meta.errors} />
+                            <p className="text-[10px] text-muted-foreground">Set 0 for free delivery. This charge applies only to this order.</p>
                             <div className="flex flex-wrap gap-1.5 pt-0.5">
                               {[
-                                { label: "Depot (৳0)", val: 0 },
+                                { label: "Free Delivery (৳0)", val: 0 },
                                 { label: "Dhaka (৳120)", val: 120 },
                                 { label: "Outside (৳200)", val: 200 },
                                 { label: "Bulk (৳1,500)", val: 1500 },
