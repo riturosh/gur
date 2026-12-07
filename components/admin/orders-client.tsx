@@ -753,6 +753,7 @@ export function OrdersClient() {
       currentOrder,
       courierName,
       forceWithoutCourier,
+      sendCustomerSms,
     }: {
       orderId: string;
       newStatus: Order["status"];
@@ -761,6 +762,7 @@ export function OrdersClient() {
       currentOrder?: Order;
       courierName?: string;
       forceWithoutCourier?: boolean;
+      sendCustomerSms?: boolean;
     }) => {
       // Call central server action: executes DB update, Steadfast auto-booking,
       // CAPI tracking, and automated SMSBangladesh messaging on the server
@@ -772,6 +774,7 @@ export function OrdersClient() {
         currentOrder,
         courierName: courierName || currentOrder?.courier_name,
         forceWithoutCourier,
+        sendCustomerSms,
       });
 
       if (!res.success) {
@@ -788,6 +791,7 @@ export function OrdersClient() {
               eventMsg,
               currentOrder,
               courierName: courierName || currentOrder?.courier_name || "Steadfast Courier",
+              sendCustomerSms,
             },
           });
           return null;
@@ -2152,6 +2156,7 @@ export function OrdersClient() {
       eventMsg,
       currentOrder: targetOrder,
       courierName: selectedCourier,
+      sendCustomerSms: notifyCustomer,
     });
   };
 
