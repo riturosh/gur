@@ -24,13 +24,14 @@ export const orderStatusUpdatedFunction = inngest.createFunction(
       trackingCode,
       trackingUrl,
       triggerMetaCapi = true,
+      sendCustomerSms = true,
     } = data;
 
     let smsResult = null;
     let capiResult = null;
 
     // 1. Send Status SMS Notification if status is supported
-    if (["confirmed", "shipped", "delivered", "partially_delivered"].includes(newStatus)) {
+    if (sendCustomerSms && ["confirmed", "shipped", "delivered", "partially_delivered"].includes(newStatus)) {
       const smsStatus = (
         newStatus === "partially_delivered" ? "delivered" : newStatus
       ) as "confirmed" | "shipped" | "delivered";
