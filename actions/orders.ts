@@ -2483,26 +2483,57 @@ export async function deleteOrderAction(orderId: string): Promise<boolean> {
   await assertStaffRole([...ORDER_STAFF_ROLES]);
   const client = getSupabaseAdmin();
   const cleanId = orderId.trim();
+  const identityColumn = isValidUuid(cleanId) ? "id" : "order_number";
 
-  const { error } = isValidUuid(cleanId)
-    ? await client.from("orders").delete().eq("id", cleanId)
-    : await client.from("orders").delete().eq("order_number", cleanId);
+  const { data: order, error: fetchError } = await client
+    .from("orders")
+    .select("id, status")
+    .eq(identityColumn, cleanId)
+    .maybeSingle();
 
-  if (error) {
-    console.warn("Direct delete failed, marking order as cancelled:", error);
+  if (fetchError) {
+    throw new DatabaseOperationError(parseDatabaseError(fetchError));
+  }
+  if (!order) {
+    return false;
+  }
+
+  if (["shipped", "delivered", "returned"].includes(order.status)) {
+    throw new DatabaseOperationError(
+      parseDatabaseError({
+        code: "ORDER_NOT_CANCELLABLE",
+        message: `Order in status "${order.status}" cannot be deleted before stock is safely returned through the return workflow.`,
+      })
+    );
+  }
+
+  // Cancel first: the database status trigger releases this order's stock
+  // reservation. Only then attempt hard deletion, so a successful delete
+  // cannot bypass the inventory-release trigger.
+  if (order.status !== "cancelled") {
     const { error: cancelError } = await client
       .from("orders")
       .update({
         status: "cancelled",
         cancel_reason: "Cancelled by Admin",
+        cancelled_at: new Date().toISOString(),
       })
-      .eq(isValidUuid(cleanId) ? "id" : "order_number", cleanId);
+      .eq("id", order.id);
 
     if (cancelError) {
-      throw new Error(
-        cancelError.message || "Failed to delete or cancel order in database"
-      );
+      throw new DatabaseOperationError(parseDatabaseError(cancelError));
     }
+  }
+
+  const { error: deleteError } = await client
+    .from("orders")
+    .delete()
+    .eq("id", order.id);
+
+  if (deleteError) {
+    // Some related records intentionally prevent hard deletion. The order
+    // remains cancelled and its reservation has already been released.
+    console.warn("Order remains cancelled because hard delete was blocked:", deleteError);
   }
 
   return true;
@@ -2715,10 +2746,10 @@ export async function bulkDeleteOrdersAction(
   }
 
   for (const o of ordersList) {
-    if (o.status === "shipped" || o.status === "delivered") {
+    if (["shipped", "delivered", "returned"].includes(o.status)) {
       skippedOrders.push({
         id: o.order_number,
-        reason: `Orders already ${o.status} cannot be deleted. Use return or cancellation workflows instead.`,
+        reason: `Orders already ${o.status} cannot be deleted through the pre-shipment cancellation flow.`,
       });
     } else {
       eligibleOrders.push(o);
@@ -2741,13 +2772,13 @@ export async function bulkDeleteOrdersAction(
 
   const eligibleOrderNumbers = eligibleOrders.map((o: any) => o.order_number);
 
-  const { error } = await client
-    .from("orders")
-    .delete()
-    .in("order_number", eligibleOrderNumbers);
+  // Cancel eligible orders first so the database trigger releases each
+  // order's inventory reservation before any hard delete is attempted.
+  const ordersToCancel = eligibleOrders
+    .filter((o: any) => o.status !== "cancelled")
+    .map((o: any) => o.order_number);
 
-  if (error) {
-    console.warn("Bulk delete failed, falling back to cancel:", error);
+  if (ordersToCancel.length > 0) {
     const { error: cancelError } = await client
       .from("orders")
       .update({
@@ -2755,11 +2786,21 @@ export async function bulkDeleteOrdersAction(
         cancel_reason: "Bulk cancelled by Admin",
         cancelled_at: new Date().toISOString(),
       })
-      .in("order_number", eligibleOrderNumbers);
+      .in("order_number", ordersToCancel);
 
     if (cancelError) {
       throw new DatabaseOperationError(parseDatabaseError(cancelError));
     }
+  }
+
+  const { error: deleteError } = await client
+    .from("orders")
+    .delete()
+    .in("order_number", eligibleOrderNumbers);
+
+  if (deleteError) {
+    // Keep the orders as cancelled when related records prevent hard deletion.
+    console.warn("Some orders remain cancelled because hard delete was blocked:", deleteError);
   }
 
   return {
