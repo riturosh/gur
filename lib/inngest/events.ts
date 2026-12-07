@@ -50,6 +50,7 @@ export interface OrderStatusUpdatedEventData {
   trackingCode?: string;
   trackingUrl?: string;
   triggerMetaCapi?: boolean;
+  sendCustomerSms?: boolean;
 }
 
 export interface OrderIncompleteEventData {
