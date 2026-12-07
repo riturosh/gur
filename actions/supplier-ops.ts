@@ -505,8 +505,15 @@ export async function saveSupplierPurchaseAction(payload: {
 
       const { data: oldItems } = await supabase
         .from("supplier_purchase_items")
-        .select("id")
+        .select("id, stock_movement_id")
         .eq("purchase_id", payload.id);
+
+      if ((oldItems || []).some((item) => item.stock_movement_id)) {
+        return {
+          ok: false,
+          message: "This purchase has already updated inventory. Void it and create a corrected purchase instead of editing it.",
+        };
+      }
 
       const { error: updErr } = await supabase
         .from("supplier_purchases")
@@ -600,7 +607,7 @@ export async function saveSupplierPurchaseAction(payload: {
             .insert({
               variant_id: baseVar.id,
               warehouse_id: warehouseId,
-              movement_type: "purchase",
+              movement_type: "receipt",
               quantity_delta: it.quantity,
               unit_cost: roundMoney(it.unitPrice),
               note: `Purchased in KG from supplier (${createdPurchase.purchase_number})`,
@@ -608,9 +615,16 @@ export async function saveSupplierPurchaseAction(payload: {
             .select("id")
             .single();
 
-          if (!smErr && sm?.id) {
-            stockMovementId = sm.id;
+          if (smErr) {
+            return {
+              ok: false,
+              message: `Purchase could not be added to inventory: ${mapDatabaseError(smErr).message}`,
+            };
           }
+          if (!sm?.id) {
+            return { ok: false, message: "Purchase was saved but its inventory receipt could not be confirmed. Please contact support before retrying." };
+          }
+          stockMovementId = sm.id;
         }
       }
 
