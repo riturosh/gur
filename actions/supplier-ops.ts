@@ -662,6 +662,7 @@ export async function saveSupplierPurchaseAction(payload: {
     }
 
     revalidatePath("/admin/suppliers");
+    revalidatePath("/admin/inventory");
     return { ok: true, purchaseId: createdPurchase.id };
   } catch (err: unknown) {
     return { ok: false, message: mapDatabaseError(err).message };
@@ -724,6 +725,7 @@ export async function voidSupplierPurchaseAction(payload: {
     }
 
     revalidatePath("/admin/suppliers");
+    revalidatePath("/admin/inventory");
     return { ok: true };
   } catch (err: unknown) {
     return { ok: false, message: mapDatabaseError(err).message };
