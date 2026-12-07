@@ -912,6 +912,7 @@ export interface UpdateOrderStatusParams {
   courierName?: string;
   forceWithoutCourier?: boolean;
   customCodAmount?: number;
+  sendCustomerSms?: boolean;
 }
 
 export interface UpdateOrderStatusResult {
@@ -938,6 +939,7 @@ async function updateOrderStatusWithSession(
     courierName = "",
     forceWithoutCourier = false,
     customCodAmount,
+    sendCustomerSms = true,
   } = params;
 
   const client = getSupabaseAdmin();
@@ -1235,6 +1237,7 @@ async function updateOrderStatusWithSession(
           trackingCode,
           trackingUrl,
           triggerMetaCapi: true,
+          sendCustomerSms,
         },
       }).catch((outboxErr) => {
         console.warn(
