@@ -1414,6 +1414,7 @@ export function OrdersClient() {
       eventMsg?: string;
       currentOrder?: Order;
       courierName?: string;
+      sendCustomerSms?: boolean;
     };
   }>({
     isOpen: false,
