@@ -2145,9 +2145,7 @@ export function OrdersClient() {
 
     const eventMsg = `Status changed from ${fromStatus.replace(/_/g, " ")} to ${updatedStatus.replace(/_/g, " ")}${
       isTerminated && cancelReason ? `: ${cancelReason}` : ""
-    }${requiresCourier && selectedCourier ? ` (Courier: ${selectedCourier})` : ""}${
-      notifyCustomer ? " (Customer notified via SMS)" : ""
-    }`;
+    }${requiresCourier && selectedCourier ? ` (Courier: ${selectedCourier})` : ""}`;
 
     updateStatusMutation.mutate({
       orderId: targetOrder.id,
@@ -4260,7 +4258,7 @@ export function OrdersClient() {
                 onChange={(e) => setNotifyCustomer(e.target.checked)}
                 className="rounded border-input text-amber-600 focus:ring-amber-500 h-4 w-4"
               />
-              <span>Send automated SMS / WhatsApp notification to {effectiveStatusOrder?.phone || "customer"}</span>
+              <span>Send automated SMS notification to {effectiveStatusOrder?.phone || "customer"}</span>
             </label>
           </div>
 
