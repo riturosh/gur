@@ -229,7 +229,6 @@ export async function dispatchCapiEventWithQueue(
           metaTracking: {
             purchase_event_id: options.orderTracking.eventId || event.eventId,
             purchase_queued_at: new Date().toISOString(),
-            purchase_event_error: null,
           },
         });
       } catch (trackingErr) {
@@ -1129,8 +1128,10 @@ export async function triggerCapiPurchaseInternal(
 
     const fbp = metaTracking.fbp || attr.fbp || null;
     const fbc = metaTracking.fbc || attr.fbc || null;
-    const clientIp = metaTracking.client_ip_address || null;
-    const clientUa = metaTracking.client_user_agent || null;
+    const clientIp = metaTracking.client_ip_address || attr.client_ip_address || null;
+    const clientUa = metaTracking.client_user_agent || attr.client_user_agent || null;
+    const eventSourceUrl =
+      metaTracking.event_source_url || attr.event_source_url || undefined;
 
     const userData: CapiUserData = {
       ph: phone || null,
@@ -1147,7 +1148,7 @@ export async function triggerCapiPurchaseInternal(
 
     const channel = (orderRow.channel || "").toLowerCase();
     let actionSource: "website" | "phone_call" | "chat" = "website";
-    if (fbp || clientIp || metaTracking.event_source_url) {
+    if (fbp || fbc || clientIp || eventSourceUrl || channel === "web" || channel === "website") {
       actionSource = "website";
     } else if (channel === "phone") {
       actionSource = "phone_call";
@@ -1163,7 +1164,7 @@ export async function triggerCapiPurchaseInternal(
       {
         eventName: "Purchase",
         eventId,
-        eventSourceUrl: metaTracking.event_source_url || undefined,
+        eventSourceUrl,
         actionSource,
         userData,
         customData: {
