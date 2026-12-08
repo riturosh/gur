@@ -149,52 +149,39 @@ export async function getAdminInventoryAction(): Promise<{
     await assertStaffRole(["owner", "admin", "manager", "editor", "support"]);
     const supabase = getSupabaseAdmin();
 
-    const { data: rawLevels, error } = await supabase
-      .from("inventory_levels")
-      .select(
-        `
-        variant_id,
-        warehouse_id,
-        on_hand,
-        reserved,
-        reorder_point,
-        available,
-        warehouses:warehouse_id (
-          id,
-          name
-        ),
-        product_variants:variant_id (
-          id,
-          name,
-          name_bn,
-          sku,
-          net_quantity,
-          net_unit,
-          weight_grams,
-          products:product_id (
-            id,
-            name,
-            name_bn
-          )
-        )
-      `
-      );
+    // Read the inventory tables independently. PostgREST relationship embeds can
+    // fail when FK metadata is stale; that must never turn real stock into zeroes.
+    const [{ data: rawLevels, error: levelsError }, { data: variants, error: variantsError },
+      { data: products, error: productsError }, { data: warehouseRows, error: warehousesError },
+      { data: salesRows, error: salesError }] = await Promise.all([
+      supabase.from("inventory_levels").select("variant_id, warehouse_id, on_hand, reserved, reorder_point, available"),
+      supabase.from("product_variants").select("id, product_id, name, name_bn, sku, net_quantity, net_unit, weight_grams"),
+      supabase.from("products").select("id, name, name_bn"),
+      supabase.from("warehouses").select("id, name"),
+      supabase.from("stock_movements").select("variant_id, warehouse_id, quantity_delta").eq("movement_type", "sale"),
+    ]);
 
-    if (error) throw error;
-
-    const { data: salesRows, error: salesError } = await (supabase as any)
-      .from("admin_inventory_sales")
-      .select("variant_id, warehouse_id, total_sales");
-    if (salesError) throw salesError;
+    if (levelsError) throw levelsError;
+    if (variantsError) throw variantsError;
+    if (productsError) throw productsError;
+    if (warehousesError) throw warehousesError;
+    // Sales are derived from actual posted shipment movements. A missing historical
+    // ledger is zero sales, not a reason to hide the on-hand inventory.
     const salesMap = new Map<string, number>();
-    for (const row of salesRows || []) {
-      salesMap.set(`${row.variant_id}_${row.warehouse_id}`, Number(row.total_sales || 0));
+    if (!salesError) {
+      for (const row of salesRows || []) {
+        const key = `${row.variant_id}_${row.warehouse_id}`;
+        salesMap.set(key, (salesMap.get(key) || 0) - Number(row.quantity_delta || 0));
+      }
     }
+    const variantMap = new Map((variants || []).map((v: any) => [v.id, v]));
+    const productMap = new Map((products || []).map((p: any) => [p.id, p]));
+    const warehouseMap = new Map((warehouseRows || []).map((w: any) => [w.id, w]));
 
     const inventory: InventoryItem[] = (rawLevels || []).map((lvl: any) => {
-      const variantInfo = Array.isArray(lvl.product_variants) ? lvl.product_variants[0] : lvl.product_variants;
-      const productInfo = Array.isArray(variantInfo?.products) ? variantInfo?.products[0] : variantInfo?.products;
-      const warehouseInfo = Array.isArray(lvl.warehouses) ? lvl.warehouses[0] : lvl.warehouses;
+      const variantInfo: any = variantMap.get(lvl.variant_id);
+      const productInfo: any = variantInfo ? productMap.get(variantInfo.product_id) : null;
+      const warehouseInfo: any = warehouseMap.get(lvl.warehouse_id);
 
       const variantName = variantInfo?.name || variantInfo?.name_bn || "";
       const prodName = productInfo?.name || "Molasses Item";
