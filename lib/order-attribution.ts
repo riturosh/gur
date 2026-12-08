@@ -6,7 +6,7 @@ export interface OrderAttributionMergeInput {
   smsSent?: Record<string, unknown> | null;
 }
 
-function isRecord(value: unknown): value is Record<string, any> {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === "object" && !Array.isArray(value));
 }
 
@@ -27,7 +27,7 @@ function stripNestedAttributionKeys(
 export async function mergeOrderAttribution(
   orderId: string,
   input: OrderAttributionMergeInput
-): Promise<Record<string, any>> {
+): Promise<Record<string, unknown>> {
   if (!orderId) throw new Error("mergeOrderAttribution requires an order UUID");
 
   const client = getSupabaseAdmin();
@@ -69,7 +69,7 @@ export async function mergeOrderAttribution(
   }
 
   const current = isRecord(row.attribution) ? row.attribution : {};
-  const next: Record<string, any> = { ...current, ...topLevel };
+  const next: Record<string, unknown> = { ...current, ...topLevel };
   if (metaTracking) {
     next.meta_tracking = {
       ...(isRecord(current.meta_tracking) ? current.meta_tracking : {}),
