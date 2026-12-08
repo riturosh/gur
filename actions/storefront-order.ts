@@ -8,6 +8,7 @@ import { createNotificationInternal } from "@/lib/notifications-service";
 import { clampInt, isValidUuid, safePublicErrorMessage } from "@/lib/security";
 import { enqueueAndDispatch } from "@/lib/outbox";
 import { calculateAuthoritativeDeliveryCharge, getCachedDeliveryConfig } from "@/lib/delivery-charge";
+import { mergeOrderAttribution } from "@/lib/order-attribution";
 
 export interface StorefrontOrderItem {
   productId: string;
@@ -547,18 +548,9 @@ export async function placeStorefrontOrderAction(
                 ? currentOrderRow.attribution
                 : {};
 
-            await client
-              .from("orders")
-              .update({
-                attribution: {
-                  ...currentAttr,
-                  meta_tracking: {
-                    ...(currentAttr.meta_tracking || {}),
-                    ...metaTracking,
-                  },
-                },
-              })
-              .eq("id", rpcData.order_id);
+            await mergeOrderAttribution(rpcData.order_id, {
+              metaTracking,
+            });
           } catch (attrErr) {
             console.warn("[Storefront Order] Failed to update attribution with meta_tracking:", attrErr);
           }
@@ -911,18 +903,6 @@ export async function placeStorefrontOrderAction(
           discount_total: cleanDiscountTotal,
           grand_total: cleanGrandTotal,
           customer_note: resolvedCustomerNote,
-          attribution: {
-            source: "direct_storefront_web",
-            client_timestamp: new Date().toISOString(),
-            zero_items_phone_order: !hasItems,
-            last_sync_status: finalStatus,
-            was_pending_updated: wasPending,
-            was_incomplete_upgraded: wasIncomplete,
-            has_other_orders: hasOtherOrders,
-            other_order_numbers: otherOrderNumbers,
-            other_orders: otherOrdersList,
-            meta_tracking: metaTracking,
-          },
           updated_at: new Date().toISOString(),
         };
 
@@ -938,6 +918,21 @@ export async function placeStorefrontOrderAction(
             error: safePublicErrorMessage("অর্ডার আপডেট করতে সমস্যা হয়েছে।"),
           };
         }
+
+        await mergeOrderAttribution(orderDbId, {
+          topLevel: {
+            source: "direct_storefront_web",
+            client_timestamp: new Date().toISOString(),
+            zero_items_phone_order: !hasItems,
+            last_sync_status: finalStatus,
+            was_pending_updated: wasPending,
+            was_incomplete_upgraded: wasIncomplete,
+            has_other_orders: hasOtherOrders,
+            other_order_numbers: otherOrderNumbers,
+            other_orders: otherOrdersList,
+          },
+          metaTracking,
+        });
       } else {
         // Create a brand new order record.
         // Omit order_number so PostgreSQL trigger trg_orders_number automatically assigns sequence.
