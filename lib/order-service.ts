@@ -166,12 +166,12 @@ export async function persistOrderUpdateInternal(
   }
 
   if (orderUuid && updatedOrder.attribution && typeof updatedOrder.attribution === "object") {
-    const attribution = updatedOrder.attribution as Record<string, any>;
+    const attribution = updatedOrder.attribution as Record<string, unknown>;
     await mergeOrderAttribution(orderUuid, {
       topLevel: attribution,
       metaTracking:
         attribution.meta_tracking && typeof attribution.meta_tracking === "object"
-          ? attribution.meta_tracking
+          ? (attribution.meta_tracking as Record<string, unknown>)
           : null,
     });
   }
