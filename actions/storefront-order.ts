@@ -530,7 +530,6 @@ export async function placeStorefrontOrderAction(
 
         if (!rpcErr && rpcData?.success) {
           // Persist meta_tracking in order's attribution for delayed CAPI purchase upon admin confirmation
-          let currentAttr: Record<string, any> = {};
           let resolvedPublicToken: string | undefined = rpcData.public_token || undefined;
           try {
             const { data: currentOrderRow, error: currentOrderError } = await client
@@ -545,11 +544,6 @@ export async function placeStorefrontOrderAction(
               if (!resolvedPublicToken && currentOrderRow.public_token) {
                 resolvedPublicToken = currentOrderRow.public_token;
               }
-
-              currentAttr =
-                currentOrderRow.attribution && typeof currentOrderRow.attribution === "object"
-                  ? currentOrderRow.attribution
-                  : {};
 
               await mergeOrderAttribution(rpcData.order_id, {
                 metaTracking,
