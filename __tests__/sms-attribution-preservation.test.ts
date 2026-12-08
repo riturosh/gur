@@ -4,8 +4,6 @@ const mocks = vi.hoisted(() => ({
   orderSelect: "",
   smsMessage: "",
   merge: vi.fn(),
-  getConfig: vi.fn(),
-  sendSms: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
@@ -53,40 +51,17 @@ vi.mock("@/lib/order-attribution", () => ({
   mergeOrderAttribution: mocks.merge,
 }));
 
-vi.mock("@/lib/sms/smsbangladesh", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/sms/smsbangladesh")>();
-  return {
-    ...actual,
-    getSmsConfig: mocks.getConfig,
-    sendSmsBangladesh: mocks.sendSms,
-  };
-});
-
 import { dispatchOrderStatusSms } from "@/lib/sms/smsbangladesh";
 
 describe("dispatchOrderStatusSms attribution preservation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getConfig.mockResolvedValue({
-      enabled: true,
-      gateway: "smsbangladesh",
-      user: "user",
-      password: "pass",
-      senderId: "",
-      statusToggles: { placed: true, confirmed: true, shipped: true, delivered: true },
-      templates: {
-        placed: "placed {order_link}",
-        confirmed: "confirmed {order_link}",
-        shipped: "shipped {courier_name} {order_link}",
-        delivered: "delivered {order_link}",
-      },
-      source: { userFromEnv: false, passwordFromEnv: false, senderIdFromEnv: false },
-    });
-    mocks.sendSms.mockImplementation(async ({ message }: { message: string }) => {
-      mocks.smsMessage = message;
-      return { success: true };
-    });
+    process.env.SMSBANGLADESH_USER = "test-user";
+    process.env.SMSBANGLADESH_PASSWORD = "test-password";
     mocks.merge.mockResolvedValue({});
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      text: async () => JSON.stringify({ success: 1, response_code: 100, message: "sent" }),
+    }));
   });
 
   it("selects shipping_method_name, uses it in SMS and records only the SMS delta", async () => {
@@ -99,8 +74,10 @@ describe("dispatchOrderStatusSms attribution preservation", () => {
 
     expect(mocks.orderSelect).toContain("shipping_method_name");
     expect(mocks.orderSelect).not.toContain("courier_name");
-    expect(mocks.smsMessage).toContain("Steadfast");
-    expect(mocks.smsMessage).toContain("?token=private-token");
+    const fetchMock = vi.mocked(fetch);
+    const requestedUrl = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(requestedUrl.searchParams.get("text")).toContain("Steadfast");
+    expect(requestedUrl.searchParams.get("text")).toContain("?token=private-token");
     expect(mocks.merge).toHaveBeenCalledWith(
       "11111111-1111-4111-8111-111111111111",
       expect.objectContaining({
