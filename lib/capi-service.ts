@@ -898,23 +898,21 @@ export async function enrichOrderMetaTrackingInternal(params: {
         existingMeta.event_id ||
         (orderRow.order_number ? String(orderRow.order_number).trim() : undefined) ||
         orderRow.id,
-      fbp: userData.fbp || existingMeta.fbp || null,
-      fbc: userData.fbc || existingMeta.fbc || null,
-      client_ip_address: userData.client_ip_address || existingMeta.client_ip_address || null,
-      client_user_agent: userData.client_user_agent || existingMeta.client_user_agent || null,
-      event_source_url: eventSourceUrl || existingMeta.event_source_url || null,
+      ...(userData.fbp || existingMeta.fbp ? { fbp: userData.fbp || existingMeta.fbp } : {}),
+      ...(userData.fbc || existingMeta.fbc ? { fbc: userData.fbc || existingMeta.fbc } : {}),
+      ...(userData.client_ip_address || existingMeta.client_ip_address
+        ? { client_ip_address: userData.client_ip_address || existingMeta.client_ip_address }
+        : {}),
+      ...(userData.client_user_agent || existingMeta.client_user_agent
+        ? { client_user_agent: userData.client_user_agent || existingMeta.client_user_agent }
+        : {}),
+      ...(eventSourceUrl || existingMeta.event_source_url
+        ? { event_source_url: eventSourceUrl || existingMeta.event_source_url }
+        : {}),
       last_link_opened_at: new Date().toISOString(),
     };
 
-    await client
-      .from("orders")
-      .update({
-        attribution: {
-          ...attr,
-          meta_tracking: enrichedMeta,
-        },
-      })
-      .eq("id", orderRow.id);
+    await mergeOrderAttribution(orderRow.id, { metaTracking: enrichedMeta });
 
     return {
       success: true,
