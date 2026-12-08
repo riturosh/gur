@@ -66,6 +66,57 @@ export async function createShipmentAction(params: CreateShipmentParams) {
       return { ok: false, code: "NO_WAREHOUSE", message: "No active warehouse found. Please configure a warehouse." };
     }
 
+    const requestedLines = params.lines
+      .filter((line) => Number(line.quantity) > 0)
+      .map((line) => ({
+        order_item_id: line.orderItemId,
+        batch_id: line.batchId || null,
+        quantity: Number(line.quantity),
+      }))
+      .sort((a, b) =>
+        `${a.order_item_id}:${a.batch_id || ""}:${a.quantity}`.localeCompare(
+          `${b.order_item_id}:${b.batch_id || ""}:${b.quantity}`
+        )
+      );
+
+    if (requestedLines.length === 0) {
+      return { ok: false, code: "NO_LINES", message: "At least one positive shipment quantity is required." };
+    }
+
+    // Idempotency guard: a rapid retry of the same request must reuse the existing preparing shipment.
+    const retryWindow = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const { data: recentShipments } = await supabase
+      .from("shipments")
+      .select("*")
+      .eq("order_id", params.orderId)
+      .eq("status", "preparing")
+      .gte("created_at", retryWindow)
+      .order("created_at", { ascending: false });
+
+    if (recentShipments?.length) {
+      const { data: priorLines } = await supabase
+        .from("shipment_items")
+        .select("shipment_id, order_item_id, batch_id, quantity")
+        .in("shipment_id", recentShipments.map((item: any) => item.id));
+      for (const prior of recentShipments) {
+        const existingLines = (priorLines || [])
+          .filter((line: any) => line.shipment_id === prior.id)
+          .map((line: any) => ({
+            order_item_id: line.order_item_id,
+            batch_id: line.batch_id || null,
+            quantity: Number(line.quantity),
+          }))
+          .sort((a: any, b: any) =>
+            `${a.order_item_id}:${a.batch_id || ""}:${a.quantity}`.localeCompare(
+              `${b.order_item_id}:${b.batch_id || ""}:${b.quantity}`
+            )
+          );
+        if (JSON.stringify(existingLines) === JSON.stringify(requestedLines)) {
+          return { ok: true, data: prior, duplicate: true };
+        }
+      }
+    }
+
     // 1. Insert shipment record
     const { data: shipment, error: shipErr } = await supabase
       .from("shipments")
@@ -84,23 +135,21 @@ export async function createShipmentAction(params: CreateShipmentParams) {
       return { ok: false, code: friendly.code, message: friendly.message };
     }
 
-    // 2. Insert shipment items (each row triggers stock movement, lot check, and order update)
-    for (const line of params.lines) {
-      if (line.quantity <= 0) continue;
-
-      const { error: lineErr } = await supabase.from("shipment_items").insert({
+    // 2. Insert all shipment lines in one database statement. If any line fails its
+    // trigger validation, Postgres rolls back the entire insert (no partial stock movement).
+    const { error: lineErr } = await supabase.from("shipment_items").insert(
+      requestedLines.map((line) => ({
         shipment_id: shipment.id,
-        order_item_id: line.orderItemId,
-        batch_id: line.batchId || null,
+        order_item_id: line.order_item_id,
+        batch_id: line.batch_id,
         quantity: line.quantity,
-      });
+      }))
+    );
 
-      if (lineErr) {
-        // Rollback: delete the created shipment
-        await supabase.from("shipments").delete().eq("id", shipment.id);
-        const friendly = mapDatabaseError(lineErr);
-        return { ok: false, code: friendly.code, message: friendly.message };
-      }
+    if (lineErr) {
+      await supabase.from("shipments").delete().eq("id", shipment.id);
+      const friendly = mapDatabaseError(lineErr);
+      return { ok: false, code: friendly.code, message: friendly.message };
     }
 
     revalidatePath("/admin/orders");
