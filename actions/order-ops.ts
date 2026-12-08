@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { assertStaffRole, getActorUuid } from "@/lib/admin-guard";
 import { isValidUuid } from "@/lib/security";
 import { mapDatabaseError } from "@/lib/admin-errors";
+import { enqueueAndDispatch } from "@/lib/outbox";
 
 export type ActionResult<T = any> =
   | { ok: true; data: T }
@@ -42,6 +43,28 @@ export async function confirmOrderAction(orderId: string): Promise<ActionResult>
       to_value: "confirmed",
       message: "Order confirmed by staff",
       actor_id: getActorUuid(session),
+    });
+
+    // Ensure Admin's direct Confirm Order action also triggers server-side Meta Purchase.
+    // Reuse the standard status-update idempotency key to prevent duplicate events.
+    enqueueAndDispatch({
+      eventName: "order.status_updated",
+      aggregateType: "order",
+      aggregateId: data.id || orderId,
+      idempotencyKey: `order.status:${data.id || orderId}:confirmed`,
+      payload: {
+        orderId: data.id || orderId,
+        orderNumber: data.order_number || orderId,
+        newStatus: "confirmed",
+        previousStatus: "pending",
+        customerPhone: data.phone || data.shipping_phone || data.address?.phone || "",
+        customerName: data.customer || data.customer_name || data.address?.recipient_name,
+        grandTotal: data.grand_total,
+        triggerMetaCapi: true,
+        sendCustomerSms: false,
+      },
+    }).catch((outboxErr) => {
+      console.warn("[confirmOrderAction] Meta CAPI Outbox enqueue error:", outboxErr);
     });
 
     revalidatePath("/admin/orders");
