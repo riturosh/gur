@@ -56,6 +56,10 @@ interface InventoryViewProps {
     totalOnHand: number;
     totalReserved: number;
     totalAvailable: number;
+    totalSales?: number;
+    totalSalesKg?: number;
+    totalShortage?: number;
+    totalShortageKg?: number;
     lowStockCount: number;
     outOfStockCount: number;
   };
@@ -237,7 +241,7 @@ export function InventoryView({
       </div>
 
       {/* KPI Cards Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-3">
         <Card className="rounded-xl p-3 border shadow-xs">
           <div className="text-[11px] font-medium text-muted-foreground">Total On Hand (KG)</div>
           <div className="text-xl font-bold tracking-tight mt-1 font-mono text-amber-950 dark:text-amber-100">
@@ -247,11 +251,18 @@ export function InventoryView({
         </Card>
 
         <Card className="rounded-xl p-3 border shadow-xs">
-          <div className="text-[11px] font-medium text-muted-foreground">Available to Sell (KG)</div>
+          <div className="text-[11px] font-medium text-muted-foreground">Total Sales (KG)</div>
           <div className="text-xl font-bold tracking-tight mt-1 font-mono text-emerald-600 dark:text-emerald-400">
-            {((kpis as any).totalAvailableKg || kpis.totalAvailable).toLocaleString()} kg
+            {((kpis as any).totalSalesKg || 0).toLocaleString()} kg
           </div>
-          <span className="text-[10px] text-muted-foreground">{kpis.totalAvailable.toLocaleString()} packs available</span>
+          <span className="text-[10px] text-muted-foreground">{(kpis.totalSales || 0).toLocaleString()} packs shipped</span>
+        </Card>
+        <Card className="rounded-xl p-3 border shadow-xs">
+          <div className="text-[11px] font-medium text-muted-foreground">Stock Shortage (KG)</div>
+          <div className="text-xl font-bold tracking-tight mt-1 font-mono text-destructive">
+            {((kpis as any).totalShortageKg || 0).toLocaleString()} kg
+          </div>
+          <span className="text-[10px] text-muted-foreground">{(kpis.totalShortage || 0).toLocaleString()} packs shortage</span>
         </Card>
 
         <Card className="rounded-xl p-3 border shadow-xs">
@@ -400,6 +411,8 @@ export function InventoryView({
                     <th className="py-2.5 px-3 text-right">On Hand</th>
                     <th className="py-2.5 px-3 text-right">Reserved</th>
                     <th className="py-2.5 px-3 text-right">Available</th>
+                    <th className="py-2.5 px-3 text-right">Sales</th>
+                    <th className="py-2.5 px-3 text-right">Shortage</th>
                     <th className="py-2.5 px-3 text-right">Reorder Point</th>
                     <th className="py-2.5 px-3 text-center">Status</th>
                     <th className="py-2.5 px-3 text-right">Actions</th>
@@ -408,7 +421,7 @@ export function InventoryView({
                 <tbody className="divide-y divide-border/60">
                   {filteredInventory.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-8 text-center text-muted-foreground text-xs">
+                      <td colSpan={11} className="py-8 text-center text-muted-foreground text-xs">
                         No inventory levels found matching the current filters.
                       </td>
                     </tr>
@@ -465,6 +478,16 @@ export function InventoryView({
                               {(item.availableKg ?? item.available).toLocaleString()} kg
                             </span>
                             <div className="text-[10px] text-muted-foreground font-normal">{item.available} packs</div>
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono text-emerald-600 dark:text-emerald-400">
+                            <div>{(item.salesKg ?? item.sales).toLocaleString()} kg</div>
+                            <div className="text-[10px] text-muted-foreground font-normal">{item.sales} packs</div>
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-mono">
+                            <div className={item.shortage > 0 ? "text-destructive font-semibold" : "text-muted-foreground"}>
+                              {(item.shortageKg ?? item.shortage).toLocaleString()} kg
+                            </div>
+                            <div className="text-[10px] text-muted-foreground font-normal">{item.shortage} packs</div>
                           </td>
                           <td className="py-2.5 px-3 text-right">
                             {isEditingReorder ? (
