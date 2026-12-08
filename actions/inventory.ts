@@ -182,7 +182,7 @@ export async function getAdminInventoryAction(): Promise<{
 
     if (error) throw error;
 
-    const { data: salesRows, error: salesError } = await supabase
+    const { data: salesRows, error: salesError } = await (supabase as any)
       .from("admin_inventory_sales")
       .select("variant_id, warehouse_id, total_sales");
     if (salesError) throw salesError;
