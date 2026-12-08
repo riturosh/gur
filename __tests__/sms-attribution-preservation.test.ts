@@ -71,18 +71,26 @@ describe("dispatchOrderStatusSms attribution preservation", () => {
       status: "shipped",
       customerPhone: "01712345678",
     });
+    await dispatchOrderStatusSms({
+      orderId: "11111111-1111-4111-8111-111111111111",
+      orderNumber: "RR-TEST-1",
+      status: "confirmed",
+      customerPhone: "01712345678",
+    });
 
     expect(mocks.orderSelect).toContain("shipping_method_name");
     expect(mocks.orderSelect).not.toContain("courier_name");
     const fetchMock = vi.mocked(fetch);
-    const requestedUrl = new URL(String(fetchMock.mock.calls[0][0]));
-    expect(requestedUrl.searchParams.get("text")).toContain("Steadfast");
-    expect(requestedUrl.searchParams.get("text")).toContain("?token=private-token");
+    const shippedText = new URL(String(fetchMock.mock.calls[0][0])).searchParams.get("text") || "";
+    const confirmedText = new URL(String(fetchMock.mock.calls[1][0])).searchParams.get("text") || "";
+    expect(shippedText).toContain("Steadfast");
+    expect(confirmedText).toContain("?token=private-token");
     expect(mocks.merge).toHaveBeenCalledWith(
       "11111111-1111-4111-8111-111111111111",
       expect.objectContaining({
         smsSent: expect.objectContaining({ shipped: expect.any(String) }),
       })
     );
+    expect(mocks.merge.mock.calls[0][1]).not.toHaveProperty("metaTracking");
   });
 });
