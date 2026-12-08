@@ -32,7 +32,11 @@ export async function mergeOrderAttribution(
 
   const client = getSupabaseAdmin();
   const topLevel = stripNestedAttributionKeys(input.topLevel);
-  const metaTracking = isRecord(input.metaTracking) ? input.metaTracking : null;
+  const metaTracking = isRecord(input.metaTracking)
+    ? Object.fromEntries(
+        Object.entries(input.metaTracking).filter(([, value]) => value !== null && value !== undefined)
+      )
+    : null;
   const smsSent = isRecord(input.smsSent) ? input.smsSent : null;
 
   const { data: merged, error: rpcError } = await client.rpc(
@@ -108,10 +112,9 @@ export async function recordOrderPurchaseCapiOutcome(
   await mergeOrderAttribution(orderId, {
     metaTracking: {
       purchase_event_id: outcome.eventId,
-      purchase_event_sent_at: outcome.success ? now : null,
-      purchase_event_error: outcome.success
-        ? null
-        : outcome.error || "Meta CAPI dispatch failed",
+      ...(outcome.success ? { purchase_event_sent_at: now, purchase_event_error: "" } : {
+        purchase_event_error: outcome.error || "Meta CAPI dispatch failed",
+      }),
       purchase_dispatched_at: now,
     },
   });
