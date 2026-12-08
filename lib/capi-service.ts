@@ -1148,7 +1148,16 @@ export async function triggerCapiPurchaseInternal(
 
     const channel = (orderRow.channel || "").toLowerCase();
     let actionSource: "website" | "phone_call" | "chat" = "website";
-    if (fbp || fbc || clientIp || eventSourceUrl || channel === "web" || channel === "website") {
+    if (
+      fbp ||
+      fbc ||
+      clientIp ||
+      eventSourceUrl ||
+      channel === "web" ||
+      channel === "website" ||
+      channel === "storefront" ||
+      channel === "direct_storefront_web"
+    ) {
       actionSource = "website";
     } else if (channel === "phone") {
       actionSource = "phone_call";
