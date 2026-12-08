@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { inngest } from "@/lib/inngest/client";
 import { isValidUuid } from "@/lib/security";
 import { timingSafeTokenEqual } from "@/lib/server-security";
+import { mergeOrderAttribution, recordOrderPurchaseCapiOutcome } from "@/lib/order-attribution";
 import {
   sendCapiEvents,
   formatPhoneForMeta,
@@ -204,7 +205,11 @@ export async function resolveCatalogItemIdInternal(
 
 export async function dispatchCapiEventWithQueue(
   event: CapiEventParams,
-  options?: { testEventCode?: string }
+  options?: {
+    testEventCode?: string;
+    orderTracking?: { orderId: string; orderNumber?: string; eventId?: string };
+    idempotencyKey?: string;
+  }
 ): Promise<{ success: boolean; eventId?: string; queued?: boolean; error?: string }> {
   try {
     await inngest.send({
@@ -212,16 +217,45 @@ export async function dispatchCapiEventWithQueue(
       data: {
         event,
         testEventCode: options?.testEventCode,
+        orderTracking: options?.orderTracking,
+        idempotencyKey: options?.idempotencyKey,
       },
-      id: `capi-${event.eventName.toLowerCase()}-${event.eventId}`,
+      id: options?.idempotencyKey || `capi-${event.eventName.toLowerCase()}-${event.eventId}`,
     });
+
+    if (event.eventName === "Purchase" && options?.orderTracking?.orderId) {
+      try {
+        await mergeOrderAttribution(options.orderTracking.orderId, {
+          metaTracking: {
+            purchase_event_id: options.orderTracking.eventId || event.eventId,
+            purchase_queued_at: new Date().toISOString(),
+            purchase_event_error: null,
+          },
+        });
+      } catch (trackingErr) {
+        console.error("[Facebook CAPI] Purchase queued but queue timestamp could not be saved:", trackingErr);
+      }
+    }
     return { success: true, eventId: event.eventId, queued: true };
   } catch (queueErr) {
     console.warn(
       "[Facebook CAPI] Inngest queue dispatch failed, falling back to direct send:",
       queueErr
     );
-    return await sendCapiEvents([event], options);
+    const directResult = await sendCapiEvents(
+      [event],
+      options?.testEventCode ? { testEventCode: options.testEventCode } : undefined
+    );
+    if (event.eventName === "Purchase" && options?.orderTracking?.orderId) {
+      await recordOrderPurchaseCapiOutcome(options.orderTracking.orderId, {
+        success: directResult.success,
+        eventId: options.orderTracking.eventId || event.eventId,
+        error: directResult.error,
+      }).catch((trackingErr) => {
+        console.error("[Facebook CAPI] Failed to persist direct Purchase outcome:", trackingErr);
+      });
+    }
+    return directResult;
   }
 }
 
@@ -568,21 +602,33 @@ export async function sendCapiPurchaseInternal(params: {
       (params.orderId ? String(params.orderId).trim() : undefined) ||
       "evt_" + Date.now() + "_" + Math.random().toString(36).substring(2, 11);
 
-    return await dispatchCapiEventWithQueue({
-      eventName: "Purchase",
-      eventId: effectiveEventId,
-      eventSourceUrl,
-      userData,
-      customData: {
-        content_ids: contentIds,
-        content_type: "product",
-        contents,
-        num_items: totalQuantity,
-        value: Number(params.value) || 0,
-        currency: String(params.currency || "BDT").trim().toUpperCase(),
-        order_id: params.orderNumber || params.orderId,
+    return await dispatchCapiEventWithQueue(
+      {
+        eventName: "Purchase",
+        eventId: effectiveEventId,
+        eventSourceUrl,
+        userData,
+        customData: {
+          content_ids: contentIds,
+          content_type: "product",
+          contents,
+          num_items: totalQuantity,
+          value: Number(params.value) || 0,
+          currency: String(params.currency || "BDT").trim().toUpperCase(),
+          order_id: params.orderNumber || params.orderId,
+        },
       },
-    });
+      params.orderId && isValidUuid(params.orderId)
+        ? {
+            orderTracking: {
+              orderId: params.orderId,
+              orderNumber: params.orderNumber,
+              eventId: effectiveEventId,
+            },
+            idempotencyKey: `purchase:${params.orderId}:${effectiveEventId}`,
+          }
+        : undefined
+    );
   } catch (err: any) {
     console.error("[CAPI Service] sendCapiPurchaseInternal error:", err);
     return { success: false, error: "CAPI dispatch failed" };
@@ -1113,7 +1159,9 @@ export async function triggerCapiPurchaseInternal(
       actionSource = "phone_call";
     }
 
-    const capiResult = await sendCapiEvents([
+    const hadPreviousError = Boolean(metaTracking.purchase_event_error);
+    const retrySuffix = hadPreviousError ? `:retry:${Date.now()}` : "";
+    const capiResult = await dispatchCapiEventWithQueue(
       {
         eventName: "Purchase",
         eventId,
@@ -1130,36 +1178,15 @@ export async function triggerCapiPurchaseInternal(
           order_id: orderRow.order_number || orderRow.id,
         },
       },
-    ]);
-
-    const nowIso = new Date().toISOString();
-    const updatedMetaTracking = {
-      ...metaTracking,
-      event_id: eventId,
-      purchase_event_sent_at: capiResult.success ? nowIso : null,
-      purchase_event_id: eventId,
-      purchase_event_error: capiResult.success
-        ? null
-        : capiResult.error || "CAPI dispatch failed",
-      purchase_dispatched_at: nowIso,
-    };
-
-    try {
-      await client
-        .from("orders")
-        .update({
-          attribution: {
-            ...attr,
-            meta_tracking: updatedMetaTracking,
-          },
-        })
-        .eq("id", orderRow.id);
-    } catch (saveErr) {
-      console.warn(
-        `[Facebook CAPI] Failed to update purchase_event_sent_at for order ${orderRow.order_number}:`,
-        saveErr
-      );
-    }
+      {
+        orderTracking: {
+          orderId: orderRow.id,
+          orderNumber: orderRow.order_number || undefined,
+          eventId,
+        },
+        idempotencyKey: `purchase:${orderRow.id}:${eventId}${retrySuffix}`,
+      }
+    );
 
     return {
       success: capiResult.success,
