@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   rpcResult: { data: { source: "existing", meta_tracking: { fbp: "fb.1" }, sms_sent: { placed: "old" } }, error: null as any },
-  readResult: { data: { attribution: { source: "existing", meta_tracking: { fbp: "fb.1" }, sms_sent: { placed: "old" } } }, error: null as any },
-  updateResult: { data: { id: "order-1" }, error: null as any },
+  readResult: { data: { attribution: { source: "existing", meta_tracking: { fbp: "fb.1" }, sms_sent: { placed: "old" } } } as any, error: null as any },
+  updateResult: { data: { id: "order-1" } as any, error: null as any },
   updatePayload: null as any,
   updating: false,
   rpc: vi.fn(),
@@ -35,7 +35,7 @@ describe("mergeOrderAttribution", () => {
   beforeEach(() => {
     state.rpc.mockReset();
     state.rpc.mockResolvedValue(state.rpcResult);
-    state.readResult = { data: { attribution: { source: "existing", meta_tracking: { fbp: "fb.1" }, sms_sent: { placed: "old" } } }, error: null };
+    state.readResult = { data: { attribution: { source: "existing", meta_tracking: { fbp: "fb.1" }, sms_sent: { placed: "old" } } } as any, error: null };
     state.updateResult = { data: { id: "order-1" }, error: null };
     state.updatePayload = null;
     state.updating = false;
@@ -58,7 +58,7 @@ describe("mergeOrderAttribution", () => {
 
   it("aborts rather than overwriting when the fallback read fails", async () => {
     state.rpc.mockResolvedValue({ data: null, error: { message: "RPC unavailable" } });
-    state.readResult = { data: null, error: { message: "database read failed" } };
+    state.readResult = { data: null as any, error: { message: "database read failed" } };
 
     await expect(
       mergeOrderAttribution("order-1", { topLevel: { sms_sent: { placed: "new" } } })
@@ -68,7 +68,7 @@ describe("mergeOrderAttribution", () => {
 
   it("aborts the fallback when a concurrent writer changes the row", async () => {
     state.rpc.mockResolvedValue({ data: null, error: { message: "RPC unavailable" } });
-    state.updateResult = { data: null, error: null };
+    state.updateResult = { data: null as any, error: null };
 
     await expect(
       mergeOrderAttribution("order-1", { smsSent: { confirmed: "new" } })
