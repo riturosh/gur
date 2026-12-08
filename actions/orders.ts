@@ -1903,12 +1903,12 @@ export async function createAdminOrderAction(savedOrder: Order): Promise<Order> 
   }
 
   if (placeData?.order_id && savedOrder.attribution && Object.keys(savedOrder.attribution).length > 0) {
-    const attribution = savedOrder.attribution as Record<string, any>;
+    const attribution = savedOrder.attribution as Record<string, unknown>;
     await mergeOrderAttribution(placeData.order_id, {
       topLevel: attribution,
       metaTracking:
         attribution.meta_tracking && typeof attribution.meta_tracking === "object"
-          ? attribution.meta_tracking
+          ? (attribution.meta_tracking as Record<string, unknown>)
           : null,
     });
   }
