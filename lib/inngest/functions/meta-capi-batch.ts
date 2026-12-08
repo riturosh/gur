@@ -1,6 +1,6 @@
 import { NonRetriableError, StepError } from "inngest";
 import { inngest } from "@/lib/inngest/client";
-import { sendCapiEvents, type CapiEventParams } from "@/lib/facebook-capi";
+import { sendCapiEvents } from "@/lib/facebook-capi";
 import type { MetaCapiEventData } from "@/lib/inngest/events";
 import { recordOrderPurchaseCapiOutcome } from "@/lib/order-attribution";
 
