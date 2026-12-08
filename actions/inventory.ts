@@ -36,6 +36,10 @@ export interface InventoryItem {
   onHandKg?: number;
   reservedKg?: number;
   availableKg?: number;
+  sales: number;
+  salesKg: number;
+  shortage: number;
+  shortageKg: number;
 }
 
 export interface BatchItem {
@@ -121,6 +125,10 @@ export interface InventoryKpis {
   totalOnHandKg?: number;
   totalReservedKg?: number;
   totalAvailableKg?: number;
+  totalSales: number;
+  totalSalesKg?: number;
+  totalShortage: number;
+  totalShortageKg?: number;
   lowStockCount: number;
   outOfStockCount: number;
 }
@@ -174,6 +182,15 @@ export async function getAdminInventoryAction(): Promise<{
 
     if (error) throw error;
 
+    const { data: salesRows, error: salesError } = await supabase
+      .from("admin_inventory_sales")
+      .select("variant_id, warehouse_id, total_sales");
+    if (salesError) throw salesError;
+    const salesMap = new Map<string, number>();
+    for (const row of salesRows || []) {
+      salesMap.set(`${row.variant_id}_${row.warehouse_id}`, Number(row.total_sales || 0));
+    }
+
     const inventory: InventoryItem[] = (rawLevels || []).map((lvl: any) => {
       const variantInfo = Array.isArray(lvl.product_variants) ? lvl.product_variants[0] : lvl.product_variants;
       const productInfo = Array.isArray(variantInfo?.products) ? variantInfo?.products[0] : variantInfo?.products;
@@ -198,6 +215,10 @@ export async function getAdminInventoryAction(): Promise<{
       const onHandKg = onHand * weightKg;
       const reservedKg = reserved * weightKg;
       const availableKg = available * weightKg;
+      const sales = salesMap.get(`${lvl.variant_id}_${lvl.warehouse_id}`) || 0;
+      const salesKg = sales * weightKg;
+      const shortage = Math.max(reserved - onHand, 0);
+      const shortageKg = shortage * weightKg;
 
       let status: InventoryItem["status"] = "in_stock";
       if (available <= 0) status = "out_of_stock";
@@ -221,6 +242,10 @@ export async function getAdminInventoryAction(): Promise<{
         onHandKg,
         reservedKg,
         availableKg,
+        sales,
+        salesKg,
+        shortage,
+        shortageKg,
       };
     });
 
@@ -230,6 +255,10 @@ export async function getAdminInventoryAction(): Promise<{
     const totalOnHandKg = inventory.reduce((sum, item) => sum + (item.onHandKg || 0), 0);
     const totalReservedKg = inventory.reduce((sum, item) => sum + (item.reservedKg || 0), 0);
     const totalAvailableKg = inventory.reduce((sum, item) => sum + (item.availableKg || 0), 0);
+    const totalSales = inventory.reduce((sum, item) => sum + item.sales, 0);
+    const totalSalesKg = inventory.reduce((sum, item) => sum + item.salesKg, 0);
+    const totalShortage = inventory.reduce((sum, item) => sum + item.shortage, 0);
+    const totalShortageKg = inventory.reduce((sum, item) => sum + item.shortageKg, 0);
     const lowStockCount = inventory.filter((item) => item.status === "low_stock").length;
     const outOfStockCount = inventory.filter((item) => item.status === "out_of_stock").length;
 
@@ -244,6 +273,10 @@ export async function getAdminInventoryAction(): Promise<{
           totalOnHandKg,
           totalReservedKg,
           totalAvailableKg,
+          totalSales,
+          totalSalesKg,
+          totalShortage,
+          totalShortageKg,
           lowStockCount,
           outOfStockCount,
         },
@@ -263,6 +296,10 @@ export async function getAdminInventoryAction(): Promise<{
           totalOnHandKg: 0,
           totalReservedKg: 0,
           totalAvailableKg: 0,
+          totalSales: 0,
+          totalSalesKg: 0,
+          totalShortage: 0,
+          totalShortageKg: 0,
           lowStockCount: 0,
           outOfStockCount: 0,
         },
