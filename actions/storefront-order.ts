@@ -533,24 +533,28 @@ export async function placeStorefrontOrderAction(
           let currentAttr: Record<string, any> = {};
           let resolvedPublicToken: string | undefined = rpcData.public_token || undefined;
           try {
-            const { data: currentOrderRow } = await client
+            const { data: currentOrderRow, error: currentOrderError } = await client
               .from("orders")
               .select("attribution, public_token")
               .eq("id", rpcData.order_id)
               .maybeSingle();
 
-            if (!resolvedPublicToken && currentOrderRow?.public_token) {
-              resolvedPublicToken = currentOrderRow.public_token;
+            if (currentOrderError) {
+              console.warn("[Storefront Order] Failed to read order before attribution merge:", currentOrderError);
+            } else if (currentOrderRow && isValidUuid(rpcData.order_id)) {
+              if (!resolvedPublicToken && currentOrderRow.public_token) {
+                resolvedPublicToken = currentOrderRow.public_token;
+              }
+
+              currentAttr =
+                currentOrderRow.attribution && typeof currentOrderRow.attribution === "object"
+                  ? currentOrderRow.attribution
+                  : {};
+
+              await mergeOrderAttribution(rpcData.order_id, {
+                metaTracking,
+              });
             }
-
-            currentAttr =
-              currentOrderRow?.attribution && typeof currentOrderRow.attribution === "object"
-                ? currentOrderRow.attribution
-                : {};
-
-            await mergeOrderAttribution(rpcData.order_id, {
-              metaTracking,
-            });
           } catch (attrErr) {
             console.warn("[Storefront Order] Failed to update attribution with meta_tracking:", attrErr);
           }
