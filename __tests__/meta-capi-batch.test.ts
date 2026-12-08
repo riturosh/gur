@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NonRetriableError } from "inngest";
 
-const { mockSendCapiEvents } = vi.hoisted(() => ({
+const { mockSendCapiEvents, mockRecordOutcome } = vi.hoisted(() => ({
   mockSendCapiEvents: vi.fn(),
+  mockRecordOutcome: vi.fn(),
 }));
 
 vi.mock("@/lib/facebook-capi", async (importOriginal) => {
@@ -12,6 +13,10 @@ vi.mock("@/lib/facebook-capi", async (importOriginal) => {
     sendCapiEvents: mockSendCapiEvents,
   };
 });
+
+vi.mock("@/lib/order-attribution", () => ({
+  recordOrderPurchaseCapiOutcome: mockRecordOutcome,
+}));
 
 import {
   dispatchMetaCapiBatch,
@@ -272,5 +277,67 @@ describe("dispatchMetaCapiBatch retry & error handling", () => {
     });
     expect(mockSendCapiEvents).toHaveBeenNthCalledWith(2, [sampleEvent("evt-prod")], undefined);
     expect(mockSendCapiEvents).toHaveBeenNthCalledWith(3, [sampleEvent("evt-prod")], undefined);
+  });
+});
+
+
+describe("dispatchMetaCapiBatch Purchase tracking", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRecordOutcome.mockResolvedValue(undefined);
+  });
+
+  it("records Purchase success only after the unified dispatcher receives Meta success", async () => {
+    mockSendCapiEvents.mockResolvedValueOnce({
+      success: true,
+      data: { events_received: 1 },
+    });
+    const purchase = {
+      eventName: "Purchase" as const,
+      eventId: "RR-ORDER-1",
+      userData: { fbp: "fb.1", fbc: "fb.2", client_ip_address: "203.0.113.5" },
+      actionSource: "website" as const,
+    };
+
+    await dispatchMetaCapiBatch([{
+      data: {
+        event: purchase,
+        orderTracking: {
+          orderId: "11111111-1111-4111-8111-111111111111",
+          orderNumber: "RR-ORDER-1",
+          eventId: "RR-ORDER-1",
+        },
+        idempotencyKey: "purchase:11111111:RR-ORDER-1",
+      },
+    }]);
+
+    expect(mockSendCapiEvents).toHaveBeenCalledWith([purchase], undefined);
+    expect(mockRecordOutcome).toHaveBeenCalledWith(
+      "11111111-1111-4111-8111-111111111111",
+      { success: true, eventId: "RR-ORDER-1", error: undefined }
+    );
+  });
+
+  it("records a Meta response failure against the tracked order before propagating it", async () => {
+    mockSendCapiEvents.mockResolvedValueOnce({
+      success: false,
+      status: 400,
+      error: "Invalid parameter",
+    });
+
+    await expect(dispatchMetaCapiBatch([{
+      data: {
+        event: { ...sampleEvent("purchase-fail"), eventName: "Purchase" },
+        orderTracking: {
+          orderId: "11111111-1111-4111-8111-111111111111",
+          eventId: "purchase-fail",
+        },
+      },
+    }])).rejects.toThrow(NonRetriableError);
+
+    expect(mockRecordOutcome).toHaveBeenCalledWith(
+      "11111111-1111-4111-8111-111111111111",
+      { success: false, eventId: "purchase-fail", error: "Invalid parameter" }
+    );
   });
 });
