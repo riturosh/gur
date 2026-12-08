@@ -37,7 +37,6 @@ import {
   BatchItem,
   WarehouseItem,
   StockLedgerItem,
-  updateReorderPointDirectAction,
   getAdminInventoryAction,
   getAdminStockLedgerAction,
 } from "@/actions/inventory";
@@ -90,11 +89,6 @@ export function InventoryView({
   const [writeOffOpen, setWriteOffOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
 
-  // Inline reorder point edit state
-  const [editingReorderId, setEditingReorderId] = useState<string | null>(null);
-  const [reorderValue, setReorderValue] = useState<string>("");
-  const [isUpdatingReorder, startUpdatingReorder] = useTransition();
-
   const handleRefreshData = async () => {
     const [invRes, ledRes] = await Promise.all([
       getAdminInventoryAction(),
@@ -108,42 +102,6 @@ export function InventoryView({
     if (ledRes.success) {
       setLedger(ledRes.data);
     }
-  };
-
-  // Inline reorder point save
-  const handleSaveReorderPoint = (item: InventoryItem) => {
-    const val = Number(reorderValue);
-    if (isNaN(val) || val < 0) {
-      toast.error("Please enter a valid reorder point (0 or greater).");
-      return;
-    }
-
-    startUpdatingReorder(async () => {
-      const res = await updateReorderPointDirectAction({
-        variantId: item.variantId,
-        warehouseId: item.warehouseId,
-        reorderPoint: val,
-      });
-
-      if (!res.success) {
-        toast.error(res.error || "Failed to update reorder point");
-        return;
-      }
-
-      toast.success(`Reorder point for ${item.variant} updated to ${val}`);
-      setEditingReorderId(null);
-      setInventory((prev) =>
-        prev.map((i) =>
-          i.id === item.id
-            ? {
-                ...i,
-                reorder: val,
-                status: i.available <= 0 ? "out_of_stock" : i.available <= val ? "low_stock" : "in_stock",
-              }
-            : i
-        )
-      );
-    });
   };
 
   // Filtered inventory levels
@@ -190,7 +148,6 @@ export function InventoryView({
         "On Hand": i.onHand,
         Reserved: i.reserved,
         Available: i.available,
-        "Reorder Point": i.reorder,
         Status: i.status,
       })),
       `inventory-levels-${new Date().toISOString().split("T")[0]}`
@@ -413,7 +370,6 @@ export function InventoryView({
                     <th className="py-2.5 px-3 text-right">Available</th>
                     <th className="py-2.5 px-3 text-right">Sales</th>
                     <th className="py-2.5 px-3 text-right">Shortage</th>
-                    <th className="py-2.5 px-3 text-right">Reorder Point</th>
                     <th className="py-2.5 px-3 text-center">Status</th>
                     <th className="py-2.5 px-3 text-right">Actions</th>
                   </tr>
@@ -421,7 +377,7 @@ export function InventoryView({
                 <tbody className="divide-y divide-border/60">
                   {filteredInventory.length === 0 ? (
                     <tr>
-                      <td colSpan={11} className="py-8 text-center text-muted-foreground text-xs">
+                      <td colSpan={10} className="py-8 text-center text-muted-foreground text-xs">
                         No inventory levels found matching the current filters.
                       </td>
                     </tr>
@@ -429,7 +385,6 @@ export function InventoryView({
                     filteredInventory.map((item) => {
                       const isLow = item.status === "low_stock";
                       const isOut = item.status === "out_of_stock";
-                      const isEditingReorder = editingReorderId === item.id;
 
                       return (
                         <tr
@@ -488,53 +443,6 @@ export function InventoryView({
                               {(item.shortageKg ?? item.shortage).toLocaleString()} kg
                             </div>
                             <div className="text-[10px] text-muted-foreground font-normal">{item.shortage} packs</div>
-                          </td>
-                          <td className="py-2.5 px-3 text-right">
-                            {isEditingReorder ? (
-                              <div className="flex items-center justify-end gap-1">
-                                <Input
-                                  type="number"
-                                  min="0"
-                                  value={reorderValue}
-                                  onChange={(e) => setReorderValue(e.target.value)}
-                                  className="h-6 w-16 text-right text-xs font-mono p-1"
-                                  autoFocus
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter") handleSaveReorderPoint(item);
-                                    if (e.key === "Escape") setEditingReorderId(null);
-                                  }}
-                                />
-                                <Button
-                                  size="icon-xs"
-                                  variant="ghost"
-                                  onClick={() => handleSaveReorderPoint(item)}
-                                  disabled={isUpdatingReorder}
-                                  className="size-6 text-emerald-600"
-                                >
-                                  ✓
-                                </Button>
-                                <Button
-                                  size="icon-xs"
-                                  variant="ghost"
-                                  onClick={() => setEditingReorderId(null)}
-                                  className="size-6 text-muted-foreground"
-                                >
-                                  ✕
-                                </Button>
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setEditingReorderId(item.id);
-                                  setReorderValue(String(item.reorder));
-                                }}
-                                className="font-mono text-xs text-muted-foreground hover:text-foreground underline decoration-dotted decoration-muted-foreground/50 hover:decoration-foreground cursor-pointer"
-                                title="Click to edit reorder point"
-                              >
-                                {item.reorder}
-                              </button>
-                            )}
                           </td>
                           <td className="py-2.5 px-3 text-center">
                             {isOut ? (
