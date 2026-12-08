@@ -110,14 +110,15 @@ export interface NotificationPushSendEventData {
   limit?: number;
 }
 
-export interface MetaCapiPurchaseEventData {
-  outboxEventId?: string;
-  orderIdOrNumber: string;
-}
-
 export interface MetaCapiEventData {
   event: CapiEventParams;
   testEventCode?: string;
+  orderTracking?: {
+    orderId: string;
+    orderNumber?: string;
+    eventId?: string;
+  };
+  idempotencyKey?: string;
 }
 
 export interface SteadfastBulkBookingEventData {
@@ -158,9 +159,6 @@ export type InngestEvents = {
   };
   "notification.push.send": {
     data: NotificationPushSendEventData;
-  };
-  "meta.capi.purchase": {
-    data: MetaCapiPurchaseEventData;
   };
   "outbox.sweep": {
     data: {

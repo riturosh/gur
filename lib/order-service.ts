@@ -4,6 +4,7 @@ import { formatDateTime } from "@/lib/utils";
 import { isValidUuid } from "@/lib/security";
 import { parseDatabaseError, DatabaseOperationError } from "@/lib/supabase/error-handler";
 import { triggerCapiPurchaseInternal } from "@/lib/capi-service";
+import { mergeOrderAttribution } from "@/lib/order-attribution";
 import type { Order, OrderNote, OrderNoteType } from "@/types/order";
 
 export function parseDbNoteToDomainInternal(
@@ -113,7 +114,6 @@ export async function persistOrderUpdateInternal(
     amount_paid: updatedOrder.amount_paid ?? 0,
     customer_note: updatedOrder.customer_note || null,
     ...(updatedOrder.date ? { placed_at: updatedOrder.date } : {}),
-    ...(updatedOrder.attribution ? { attribution: updatedOrder.attribution } : {}),
     cancel_reason: updatedOrder.cancel_reason || null,
     shipping_method_name: updatedOrder.courier_name || null,
     ...(updatedOrder.courier_consignment_id !== undefined
@@ -163,6 +163,17 @@ export async function persistOrderUpdateInternal(
       .eq("order_number", orderId)
       .maybeSingle();
     orderUuid = existingOrder?.id;
+  }
+
+  if (orderUuid && updatedOrder.attribution && typeof updatedOrder.attribution === "object") {
+    const attribution = updatedOrder.attribution as Record<string, unknown>;
+    await mergeOrderAttribution(orderUuid, {
+      topLevel: attribution,
+      metaTracking:
+        attribution.meta_tracking && typeof attribution.meta_tracking === "object"
+          ? (attribution.meta_tracking as Record<string, unknown>)
+          : null,
+    });
   }
 
   if (syncItems && Array.isArray(updatedOrder.items) && orderUuid) {

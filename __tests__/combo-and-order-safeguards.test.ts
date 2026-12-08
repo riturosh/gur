@@ -25,6 +25,10 @@ const { mockClient, mockState } = vi.hoisted(() => {
         filters.push({ col, val, op: "eq" });
         return builder;
       },
+      is: (col: string, val: any) => {
+        filters.push({ col, val, op: "is" });
+        return builder;
+      },
       in: (col: string, val: any[]) => {
         filters.push({ col, val, op: "in" });
         return builder;
@@ -58,6 +62,7 @@ const { mockClient, mockState } = vi.hoisted(() => {
             filters.every((f) => {
               if (f.op === "eq") return row[f.col] === f.val;
               if (f.op === "in") return f.val.includes(row[f.col]);
+              if (f.op === "is") return row[f.col] == null && f.val === null;
               return true;
             })
           );

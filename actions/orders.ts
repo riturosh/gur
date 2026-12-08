@@ -33,6 +33,7 @@ import {
   persistOrderUpdateInternal,
 } from "@/lib/order-service";
 import { triggerCapiPurchaseInternal } from "@/lib/capi-service";
+import { mergeOrderAttribution } from "@/lib/order-attribution";
 import {
   buildSteadfastPayloadSnapshot,
   type SteadfastConsignmentResult,
@@ -1887,9 +1888,6 @@ export async function createAdminOrderAction(savedOrder: Order): Promise<Order> 
   if (normalizedShippingPhone) {
     postRpcUpdate.shipping_phone = normalizedShippingPhone;
   }
-  if (savedOrder.attribution && Object.keys(savedOrder.attribution).length > 0) {
-    postRpcUpdate.attribution = savedOrder.attribution;
-  }
   if (savedOrder.channel) {
     postRpcUpdate.channel = savedOrder.channel;
   }
@@ -1900,8 +1898,19 @@ export async function createAdminOrderAction(savedOrder: Order): Promise<Order> 
         .update(postRpcUpdate)
         .eq("order_number", orderNumber);
     } catch (e) {
-      console.warn("Could not set phone/attribution fields on newly created RPC order:", e);
+      console.warn("Could not set phone/channel fields on newly created RPC order:", e);
     }
+  }
+
+  if (placeData?.order_id && savedOrder.attribution && Object.keys(savedOrder.attribution).length > 0) {
+    const attribution = savedOrder.attribution as Record<string, unknown>;
+    await mergeOrderAttribution(placeData.order_id, {
+      topLevel: attribution,
+      metaTracking:
+        attribution.meta_tracking && typeof attribution.meta_tracking === "object"
+          ? (attribution.meta_tracking as Record<string, unknown>)
+          : null,
+    });
   }
 
   await convertStorefrontInquiryForOrderInternal(client, {

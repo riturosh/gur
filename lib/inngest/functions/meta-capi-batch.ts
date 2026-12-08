@@ -1,7 +1,8 @@
 import { NonRetriableError, StepError } from "inngest";
 import { inngest } from "@/lib/inngest/client";
-import { sendCapiEvents, type CapiEventParams } from "@/lib/facebook-capi";
+import { sendCapiEvents } from "@/lib/facebook-capi";
 import type { MetaCapiEventData } from "@/lib/inngest/events";
+import { recordOrderPurchaseCapiOutcome } from "@/lib/order-attribution";
 
 export type MetaCapiGroupOutcome =
   | {
@@ -57,7 +58,7 @@ export async function dispatchMetaCapiBatch(
   processedCount: number;
   metaResponse?: any;
 }> {
-  const groups = new Map<string, CapiEventParams[]>();
+  const groups = new Map<string, MetaCapiEventData[]>();
 
   for (const ev of events) {
     const payload = ev.data as MetaCapiEventData | undefined;
@@ -65,7 +66,7 @@ export async function dispatchMetaCapiBatch(
 
     const code = payload.testEventCode?.trim() || "";
     const list = groups.get(code) || [];
-    list.push(payload.event);
+    list.push(payload);
     groups.set(code, list);
   }
 
@@ -78,7 +79,11 @@ export async function dispatchMetaCapiBatch(
   const retriableFailures: string[] = [];
   const permanentFailures: string[] = [];
 
-  for (const [testEventCode, capiEventList] of groups.entries()) {
+  for (const [testEventCode, groupPayloads] of groups.entries()) {
+    const capiEventList = groupPayloads.map((payload) => payload.event);
+    const purchasePayloads = groupPayloads.filter(
+      (payload) => payload.event.eventName === "Purchase" && payload.orderTracking?.orderId
+    );
     const stepId = testEventCode
       ? `dispatch-batch-to-meta:${testEventCode}`
       : "dispatch-batch-to-meta";
@@ -88,6 +93,24 @@ export async function dispatchMetaCapiBatch(
         const result = await sendCapiEvents(
           capiEventList,
           testEventCode ? { testEventCode } : undefined
+        );
+
+        await Promise.all(
+          purchasePayloads.map(async (payload) => {
+            const tracking = payload.orderTracking!;
+            try {
+              await recordOrderPurchaseCapiOutcome(tracking.orderId, {
+                success: result.success,
+                eventId: tracking.eventId || payload.event.eventId,
+                error: result.error,
+              });
+            } catch (trackingErr) {
+              console.error(
+                `[Meta CAPI Batch] Failed to record Purchase outcome for order ${tracking.orderNumber || tracking.orderId}:`,
+                trackingErr
+              );
+            }
+          })
         );
 
         if (!result.success) {
