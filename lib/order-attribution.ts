@@ -89,7 +89,7 @@ export async function mergeOrderAttribution(
     .eq("id", orderId);
   update = row.attribution === null
     ? update.is("attribution", null)
-    : update.eq("attribution", current);
+    : update.eq("attribution", JSON.stringify(current));
 
   const { data: updated, error: updateError } = await update
     .select("id")
