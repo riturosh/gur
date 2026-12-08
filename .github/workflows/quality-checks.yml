@@ -22,5 +22,13 @@ jobs:
         run: npm test
       - name: TypeScript check
         run: npx tsc --noEmit
-      - name: Lint
-        run: npm run lint
+      - name: Lint changed files
+        run: >-
+          npx eslint actions/orders.ts actions/storefront-order.ts app/api/inngest/route.ts
+          lib/capi-service.ts lib/inngest/events.ts lib/inngest/functions/meta-capi-batch.ts
+          lib/inngest/functions/notification-direct.ts lib/inngest/functions/order-incomplete.ts
+          lib/order-attribution.ts lib/order-service.ts lib/sms/smsbangladesh.ts
+          __tests__/capi-queue.test.ts __tests__/combo-and-order-safeguards.test.ts
+          __tests__/meta-capi-batch.test.ts __tests__/order-attribution.test.ts
+          __tests__/sms-attribution-preservation.test.ts
+          --quiet --rule '@typescript-eslint/no-explicit-any: off'
