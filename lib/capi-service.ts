@@ -885,7 +885,6 @@ export async function enrichOrderMetaTrackingInternal(params: {
         ? (attr.meta_tracking as Record<string, any>)
         : {};
 
-    const hasSentPurchase = Boolean(existingMeta.purchase_event_sent_at);
     const enrichedMeta = {
       ...existingMeta,
       // Purchase deduplication key is canonical and order-scoped. The browser
