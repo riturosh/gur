@@ -885,16 +885,18 @@ export async function enrichOrderMetaTrackingInternal(params: {
         ? (attr.meta_tracking as Record<string, any>)
         : {};
 
-    const hasSentPurchase = Boolean(existingMeta.purchase_event_sent_at);
     const enrichedMeta = {
       ...existingMeta,
+      // Purchase deduplication key is canonical and order-scoped. The browser
+      // Purchase Pixel uses order_number as eventID, so CAPI must always use
+      // the same value; checkout's event_id is a separate InitiateCheckout ID.
       purchase_event_id:
-        hasSentPurchase && existingMeta.purchase_event_id
-          ? existingMeta.purchase_event_id
-          : params.eventId || existingMeta.purchase_event_id || null,
+        orderRow.order_number
+          ? String(orderRow.order_number).trim()
+          : String(orderRow.id),
       event_id:
-        params.eventId ||
         existingMeta.event_id ||
+        params.eventId ||
         (orderRow.order_number ? String(orderRow.order_number).trim() : undefined) ||
         orderRow.id,
       ...(userData.fbp || existingMeta.fbp ? { fbp: userData.fbp || existingMeta.fbp } : {}),
@@ -1040,15 +1042,16 @@ export async function triggerCapiPurchaseInternal(
         skipped: true,
         reason: `Purchase event already sent at ${metaTracking.purchase_event_sent_at}`,
         eventId:
-          metaTracking.purchase_event_id ||
           (orderRow.order_number ? String(orderRow.order_number).trim() : undefined) ||
           (orderRow.id ? String(orderRow.id).trim() : undefined) ||
           "evt_" + Date.now() + "_" + Math.random().toString(36).substring(2, 11),
       };
     }
 
+    // Keep server Purchase event_id identical to browser trackPurchase(),
+    // which uses order_number (falling back to order UUID). Never reuse the
+    // checkout/InitiateCheckout event ID stored elsewhere in meta_tracking.
     const eventId =
-      metaTracking.purchase_event_id ||
       (orderRow.order_number ? String(orderRow.order_number).trim() : undefined) ||
       (orderRow.id ? String(orderRow.id).trim() : undefined) ||
       "evt_" + Date.now() + "_" + Math.random().toString(36).substring(2, 11);

@@ -1,7 +1,12 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
+// Prefer the server-only URL so Preview and Production use the same project
+// as SUPABASE_SERVICE_ROLE_KEY. NEXT_PUBLIC_SUPABASE_URL remains a fallback
+// for deployments that have not yet defined SUPABASE_URL.
 const supabaseUrl =
-  process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hcfuqyidcxsqyjzmwxiw.supabase.co";
+  process.env.SUPABASE_URL ||
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  "https://hcfuqyidcxsqyjzmwxiw.supabase.co";
 
 let adminClient: SupabaseClient | null = null;
 
@@ -45,5 +50,3 @@ export const supabaseAdmin = new Proxy({} as SupabaseClient, {
     return typeof val === "function" ? val.bind(client) : val;
   },
 });
-
-
