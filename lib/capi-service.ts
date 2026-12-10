@@ -1190,6 +1190,9 @@ export async function triggerCapiPurchaseInternal(
         },
       },
       {
+        // Temporary, Purchase-only test routing. Set this env var only while
+        // validating in Meta Test Events; clear it immediately after the test.
+        testEventCode: process.env.META_CAPI_PURCHASE_TEST_EVENT_CODE?.trim() || undefined,
         orderTracking: {
           orderId: orderRow.id,
           orderNumber: orderRow.order_number || undefined,
