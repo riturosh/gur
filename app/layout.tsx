@@ -85,8 +85,9 @@ export default function RootLayout({
     ? String(FB_PIXEL_ID).trim()
     : null;
 
-  const safeClarityProjectId = /^[a-z0-9]{6,20}$/i.test(String(process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || "").trim())
-    ? String(process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID).trim()
+  const clarityProjectId = "zt81f4ofu9";
+  const safeClarityProjectId = /^[a-z0-9]{6,20}$/i.test(clarityProjectId)
+    ? clarityProjectId
     : null;
 
   return (
