@@ -85,6 +85,11 @@ export default function RootLayout({
     ? String(FB_PIXEL_ID).trim()
     : null;
 
+  const clarityProjectId = "zt81f4ofu9";
+  const safeClarityProjectId = /^[a-z0-9]{6,20}$/i.test(clarityProjectId)
+    ? clarityProjectId
+    : null;
+
   return (
     <html
       lang="bn"
@@ -92,6 +97,28 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col font-sans overflow-x-hidden selection:bg-amber-200 selection:text-amber-900">
+        {safeClarityProjectId && (
+          <Script
+            id="microsoft-clarity"
+            strategy="afterInteractive"
+            dangerouslySetInnerHTML={{
+              __html: `
+                (function () {
+                  var host = (window.location.hostname || "").toLowerCase().split(":")[0];
+                  var path = (window.location.pathname || "").toLowerCase();
+                  if (host === "admin" || host.indexOf("admin.") === 0 || path === "/admin" || path.indexOf("/admin/") === 0) return;
+                  if (window.__clarityLoaded) return;
+                  window.__clarityLoaded = true;
+                  (function(c,l,a,r,i,t,y){
+                    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+                    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+                  })(window, document, "clarity", "script", ${JSON.stringify(safeClarityProjectId)});
+                })();
+              `,
+            }}
+          />
+        )}
         <Suspense fallback={null}>
           <SeoGlobalScripts />
         </Suspense>
