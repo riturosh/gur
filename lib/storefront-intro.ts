@@ -70,8 +70,9 @@ export function markProductIntroSeen(): void {
   writeStorageFlag(INTRO_STORAGE_KEYS.productSeen);
 }
 
+// Product onboarding tour is intentionally disabled to keep ad landing pages friction-free.
 export function shouldShowProductIntro(): boolean {
-  return !isReturningCustomer() && !hasSeenProductIntro();
+  return false;
 }
 
 const BN_STEP_NUMS = ["১", "২", "৩", "৪", "৫", "৬"];
