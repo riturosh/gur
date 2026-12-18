@@ -45,7 +45,7 @@ describe("Storefront Intro Onboarding Logic", () => {
   it("handles SSR safely when window is undefined", () => {
     expect(isReturningCustomer()).toBe(false);
     expect(hasSeenProductIntro()).toBe(false);
-    expect(shouldShowProductIntro()).toBe(true);
+    expect(shouldShowProductIntro()).toBe(false);
 
     // Calling writers in SSR should be no-ops without throwing
     expect(() => markProductIntroSeen()).not.toThrow();
@@ -54,7 +54,7 @@ describe("Storefront Intro Onboarding Logic", () => {
     expect(() => clearIntroArrowAlignment()).not.toThrow();
   });
 
-  it("tracks product tour visibility for new visitors", () => {
+  it("keeps the product onboarding tour disabled for new visitors", () => {
     const localStorage = createMemoryStorage();
     vi.stubGlobal("window", { localStorage });
 
@@ -67,7 +67,7 @@ describe("Storefront Intro Onboarding Logic", () => {
     expect(shouldShowProductIntro()).toBe(false);
   });
 
-  it("suppresses product onboarding tour once visitor is marked as returning customer", () => {
+  it("keeps the product onboarding tour disabled for returning customers too", () => {
     const localStorage = createMemoryStorage();
     vi.stubGlobal("window", { localStorage });
 
@@ -79,7 +79,7 @@ describe("Storefront Intro Onboarding Logic", () => {
     expect(shouldShowProductIntro()).toBe(false);
   });
 
-  it("fails gracefully if localStorage throws in restricted browsing modes", () => {
+  it("keeps the product onboarding tour disabled if localStorage is unavailable", () => {
     const brokenStorage = {
       getItem() {
         throw new Error("SecurityError");
