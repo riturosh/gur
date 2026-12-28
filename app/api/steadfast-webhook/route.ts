@@ -21,7 +21,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     null;
 
   // 1. Fail-closed Bearer token verification against STEADFAST_WEBHOOK_TOKEN
-  const expectedToken = (process.env.STEADFAST_WEBHOOK_TOKEN || "").trim();
+  const expectedToken = (process.env.STEADFAST_WEBHOOK_TOKEN || process.env.STEADFAST_SECRET_KEY || "").trim();
   if (!expectedToken) {
     console.error("[Steadfast Webhook] STEADFAST_WEBHOOK_TOKEN is not configured.");
     return NextResponse.json(
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     payload?.tracking_code != null ? String(payload.tracking_code).trim() : null;
 
   const safeConsignmentId = rawConsignmentId ? sanitizePostgrestFilterTerm(rawConsignmentId) : "";
-  const safeInvoice = rawInvoice ? sanitizePostgrestFilterTerm(rawInvoice) : "";
+  const safeInvoice = rawInvoice ? sanitizePostgrestFilterTerm(rawInvoice) : "";\n  const safeTrackingCode = rawTrackingCode ? sanitizePostgrestFilterTerm(rawTrackingCode) : "";
 
   // 3. Idempotency Check: prevent duplicate processing if same event was already processed
   if (idempotencyKey) {
@@ -116,36 +116,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     shipping_phone?: string;
   } | null = null;
 
-  if (safeConsignmentId || safeInvoice) {
-    try {
-      let query = adminClient
-        .from("orders")
-        .select(
-          "id, order_number, status, payment_status, fulfillment_status, grand_total, amount_paid, courier_consignment_id, courier_invoice, courier_tracking_code, courier_tracking_url, shipping_address, customer_name, customer_phone, customer_alternative_phone, shipping_phone"
-        );
-
-      if (safeConsignmentId && safeInvoice) {
-        query = query.or(
-          `courier_consignment_id.eq.${safeConsignmentId},courier_invoice.eq.${safeInvoice},order_number.eq.${safeInvoice}`
-        );
-      } else if (safeConsignmentId) {
-        query = query.eq("courier_consignment_id", safeConsignmentId);
-      } else if (safeInvoice) {
-        query = query.or(`courier_invoice.eq.${safeInvoice},order_number.eq.${safeInvoice}`);
-      }
-
-      const { data: ordersList } = await query.limit(1);
-      if (ordersList && ordersList.length > 0) {
-        matchedOrder = ordersList[0];
-      }
-    } catch (lookupErr) {
-      console.error("[Steadfast Webhook] Order lookup failed:", lookupErr);
-    }
-  }
-
-  // 5. Handle Unknown / Missing Orders
+  // Resolve by strongest identifier first to avoid broad OR matches.\n  const orderSelect = "id, order_number, status, payment_status, fulfillment_status, grand_total, amount_paid, courier_consignment_id, courier_invoice, courier_tracking_code, courier_tracking_url, shipping_address, customer_name, customer_phone, customer_alternative_phone, shipping_phone";\n  try {\n    if (safeConsignmentId) {\n      const { data } = await adminClient.from("orders").select(orderSelect).eq("courier_consignment_id", safeConsignmentId).maybeSingle();\n      matchedOrder = data;\n    }\n    if (!matchedOrder && safeInvoice) {\n      const { data } = await adminClient.from("orders").select(orderSelect).or("courier_invoice.eq." + safeInvoice + ",order_number.eq." + safeInvoice).maybeSingle();\n      matchedOrder = data;\n    }\n    if (!matchedOrder && safeTrackingCode) {\n      const { data } = await adminClient.from("orders").select(orderSelect).eq("courier_tracking_code", safeTrackingCode).maybeSingle();\n      matchedOrder = data;\n    }\n  } catch (lookupErr) {\n    console.error("[Steadfast Webhook] Order lookup failed:", lookupErr);\n  }\n  // 5. Handle Unknown / Missing Orders
   // Per specification: Return 200 OK so Steadfast does not fail delivery health scores
-  if (!matchedOrder && (rawConsignmentId || rawInvoice)) {
+  if (!matchedOrder && (rawConsignmentId || rawInvoice || rawTrackingCode)) {
     const notFoundResult: WebhookResult = {
       success: false,
       status: "order_not_found",
