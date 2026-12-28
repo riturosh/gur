@@ -68,7 +68,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     payload?.tracking_code != null ? String(payload.tracking_code).trim() : null;
 
   const safeConsignmentId = rawConsignmentId ? sanitizePostgrestFilterTerm(rawConsignmentId) : "";
-  const safeInvoice = rawInvoice ? sanitizePostgrestFilterTerm(rawInvoice) : "";\n  const safeTrackingCode = rawTrackingCode ? sanitizePostgrestFilterTerm(rawTrackingCode) : "";
+  const safeInvoice = rawInvoice ? sanitizePostgrestFilterTerm(rawInvoice) : "";
+  const safeTrackingCode = rawTrackingCode ? sanitizePostgrestFilterTerm(rawTrackingCode) : "";
 
   // 3. Idempotency Check: prevent duplicate processing if same event was already processed
   if (idempotencyKey) {
@@ -116,7 +117,25 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     shipping_phone?: string;
   } | null = null;
 
-  // Resolve by strongest identifier first to avoid broad OR matches.\n  const orderSelect = "id, order_number, status, payment_status, fulfillment_status, grand_total, amount_paid, courier_consignment_id, courier_invoice, courier_tracking_code, courier_tracking_url, shipping_address, customer_name, customer_phone, customer_alternative_phone, shipping_phone";\n  try {\n    if (safeConsignmentId) {\n      const { data } = await adminClient.from("orders").select(orderSelect).eq("courier_consignment_id", safeConsignmentId).maybeSingle();\n      matchedOrder = data;\n    }\n    if (!matchedOrder && safeInvoice) {\n      const { data } = await adminClient.from("orders").select(orderSelect).or("courier_invoice.eq." + safeInvoice + ",order_number.eq." + safeInvoice).maybeSingle();\n      matchedOrder = data;\n    }\n    if (!matchedOrder && safeTrackingCode) {\n      const { data } = await adminClient.from("orders").select(orderSelect).eq("courier_tracking_code", safeTrackingCode).maybeSingle();\n      matchedOrder = data;\n    }\n  } catch (lookupErr) {\n    console.error("[Steadfast Webhook] Order lookup failed:", lookupErr);\n  }\n  // 5. Handle Unknown / Missing Orders
+  // Resolve by strongest identifier first to avoid broad OR matches.
+  const orderSelect = "id, order_number, status, payment_status, fulfillment_status, grand_total, amount_paid, courier_consignment_id, courier_invoice, courier_tracking_code, courier_tracking_url, shipping_address, customer_name, customer_phone, customer_alternative_phone, shipping_phone";
+  try {
+    if (safeConsignmentId) {
+      const { data } = await adminClient.from("orders").select(orderSelect).eq("courier_consignment_id", safeConsignmentId).maybeSingle();
+      matchedOrder = data;
+    }
+    if (!matchedOrder && safeInvoice) {
+      const { data } = await adminClient.from("orders").select(orderSelect).or("courier_invoice.eq." + safeInvoice + ",order_number.eq." + safeInvoice).maybeSingle();
+      matchedOrder = data;
+    }
+    if (!matchedOrder && safeTrackingCode) {
+      const { data } = await adminClient.from("orders").select(orderSelect).eq("courier_tracking_code", safeTrackingCode).maybeSingle();
+      matchedOrder = data;
+    }
+  } catch (lookupErr) {
+    console.error("[Steadfast Webhook] Order lookup failed:", lookupErr);
+  }
+  // 5. Handle Unknown / Missing Orders
   // Per specification: Return 200 OK so Steadfast does not fail delivery health scores
   if (!matchedOrder && (rawConsignmentId || rawInvoice || rawTrackingCode)) {
     const notFoundResult: WebhookResult = {
