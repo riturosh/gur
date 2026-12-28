@@ -332,6 +332,31 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           // If order is currently 'shipped', transitioning to 'cancelled' is blocked by DB trigger;
           // it must transition to 'returned'. If in 'processing', transition to 'cancelled'.
           const isShipped = matchedOrder.status === "shipped";
+          const returnStatus = String(payload.return_status || "").toLowerCase().trim();
+          const returnReceived = returnStatus.endsWith("_return_received");
+
+          // A cancelled parcel is not physically back in the warehouse until
+          // Steadfast confirms *_return_received. Keep shipped/reserved stock
+          // unchanged while it is being processed or carried back.
+          if (isShipped && !returnReceived) {
+            const progressMessage =
+              trackingMessage ||
+              (returnStatus
+                ? "Steadfast return progress: " + returnStatus
+                : "Steadfast cancelled the parcel; waiting for physical return confirmation.");
+            const { error: progressError } = await adminClient.from("order_events").insert({
+              order_id: matchedOrder.id,
+              event_type: "courier_return_progress",
+              from_value: matchedOrder.status,
+              to_value: matchedOrder.status,
+              message: progressMessage,
+              actor_id: null,
+            });
+            if (progressError) throw progressError;
+            result.message = "Return progress recorded; order remains shipped until the parcel is received back.";
+            break;
+          }
+
           const newStatus = isShipped ? "returned" : "cancelled";
 
           const updatePayload: Record<string, any> = {
