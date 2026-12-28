@@ -17,6 +17,7 @@ import { metaCapiBatchDispatcherFunction } from "@/lib/inngest/functions/meta-ca
 import { draftOrderDebouncedAutoSaveFunction } from "@/lib/inngest/functions/draft-order";
 import { steadfastBulkBookingFunction } from "@/lib/inngest/functions/steadfast-bulk";
 import { simulatedStockDecrementorFunction } from "@/lib/inngest/functions/simulated-stock";
+import { steadfastStatusSyncCronFunction } from "@/lib/inngest/functions/steadfast-status-sync";
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
@@ -34,5 +35,6 @@ export const { GET, POST, PUT } = serve({
     draftOrderDebouncedAutoSaveFunction,
     steadfastBulkBookingFunction,
     simulatedStockDecrementorFunction,
+    steadfastStatusSyncCronFunction,
   ],
 });
