@@ -16,11 +16,11 @@ export const steadfastStatusSyncCronFunction = inngest.createFunction(
     concurrency: { limit: 1 },
   },
   async ({ step }) => {
-    const baseUrl = (process.env.STEADFAST_BASE_URL || "https://portal.packzy.com/api/v1").replace(/\\/$/, "");
+    const baseUrl = (process.env.STEADFAST_BASE_URL || "https://portal.packzy.com/api/v1").replace(/\/$/, "");
     const apiKey = (process.env.STEADFAST_API_KEY || "").trim();
     const secretKey = (process.env.STEADFAST_SECRET_KEY || "").trim();
     const webhookToken = (process.env.STEADFAST_WEBHOOK_TOKEN || secretKey).trim();
-    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || "https://www.riturosh.shop").replace(/\\/$/, "");
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || "https://www.riturosh.shop").replace(/\/$/, "");
 
     if (!apiKey || !secretKey || !webhookToken) {
       return { success: false, skipped: true, reason: "Steadfast API credentials or webhook token are not configured." };
