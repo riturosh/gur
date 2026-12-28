@@ -177,70 +177,145 @@ export async function persistOrderUpdateInternal(
   }
 
   if (syncItems && Array.isArray(updatedOrder.items) && orderUuid) {
-    const { error: delErr } = await client
-      .from("order_items")
-      .delete()
-      .eq("order_id", orderUuid);
+    const items = updatedOrder.items;
+    const isUuid = (value: unknown): value is string =>
+      typeof value === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
-    if (delErr) {
-      console.warn("[OrderService] Notice deleting existing order_items:", delErr);
-    }
+    const rpcItems = items.map((item) => ({
+      variant_id: item.variant_id || (item as any).variantId || null,
+      quantity: Number(item.quantity) || 0,
+    }));
+    const allItemsHaveVariants = rpcItems.every((item) => isUuid(item.variant_id));
 
-    if (updatedOrder.items.length > 0) {
-      const candidateVarIds = updatedOrder.items
-        .map((it) => it.variant_id || (it as any).variantId)
-        .filter((id) => isValidUuid(id));
-
-      const varToProdMap = new Map<string, string>();
-      if (candidateVarIds.length > 0) {
-        const { data: varsData } = await client
-          .from("product_variants")
-          .select("id, product_id")
-          .in("id", candidateVarIds);
-        (varsData || []).forEach((v: any) => {
-          if (v.id && v.product_id) varToProdMap.set(v.id, v.product_id);
-        });
+    if (allItemsHaveVariants) {
+      // All variant-backed edits must go through the transactional database RPC.
+      // It releases the old reservation, replaces lines, re-prices/weights them,
+      // assigns the active warehouse, and recreates reservations for confirmed orders.
+      const priceOverrides: Record<string, number> = {};
+      for (const item of items) {
+        const variantId = item.variant_id || (item as any).variantId;
+        const unitPrice = Number(item.unit_price);
+        if (isUuid(variantId) && Number.isFinite(unitPrice) && unitPrice >= 0) {
+          priceOverrides[variantId] = unitPrice;
+        }
       }
 
-      const itemRows = updatedOrder.items.map((it) => {
-        const isVarUuid = isValidUuid(it.variant_id);
-        const rawProdId = it.product_id || (it as any).productId;
-        const isProdUuid = isValidUuid(rawProdId);
-        const resolvedProdId = isProdUuid
-          ? rawProdId
-          : isVarUuid && it.variant_id
-          ? varToProdMap.get(it.variant_id) || null
-          : null;
-        const qty = Math.max(1, Number(it.quantity) || 1);
-        const price = Math.max(0, Number(it.unit_price) || 0);
-        return {
-          order_id: orderUuid,
-          product_id: resolvedProdId,
-          variant_id: isVarUuid ? it.variant_id : null,
-          sku: it.sku || "SKU-ITEM",
-          product_name: it.product_name || "Molasses Product",
-          variant_name: it.variant_name || "Standard",
-          quantity: qty,
-          unit_price: price,
-          is_combo: Boolean(it.is_combo),
-          combo_components: it.combo_components || [],
-        };
-      });
+      const { data: itemSyncResult, error: itemSyncError } = await client.rpc(
+        "set_order_items",
+        {
+          p_order_id: orderUuid,
+          p_items: rpcItems,
+          p_price_overrides: priceOverrides,
+        }
+      );
 
-      const { data: insertedItems, error: insertErr } = await client
+      if (itemSyncError) {
+        console.error("[OrderService] Transactional order item sync failed:", itemSyncError);
+        throw new DatabaseOperationError(parseDatabaseError(itemSyncError));
+      }
+      if (!itemSyncResult || itemSyncResult.success !== true) {
+        throw new Error("Order item synchronization did not complete successfully.");
+      }
+
+      const { data: syncedItems, error: syncedItemsError } = await client
         .from("order_items")
-        .insert(itemRows)
-        .select();
+        .select("*")
+        .eq("order_id", orderUuid)
+        .order("created_at", { ascending: true });
 
-      if (insertErr) {
-        console.error("[OrderService] Supabase order_items insert error:", insertErr);
-        throw new Error(insertErr.message || "Failed to update order items in database");
+      if (syncedItemsError) {
+        throw new DatabaseOperationError(parseDatabaseError(syncedItemsError));
       }
 
-      if (insertedItems && insertedItems.length > 0) {
-        resultOrder.items = insertedItems.map((it: any, idx: number) => ({
+      resultOrder.items = (syncedItems || []).map((it: any, idx: number) => ({
+        id: it.id || `item-${idx}`,
+        sku: it.sku,
+        product_id: it.product_id,
+        product_name: it.product_name,
+        variant_name: it.variant_name,
+        quantity: Number(it.quantity) || 1,
+        unit_price: Number(it.unit_price) || 0,
+        line_total: Number(it.line_total ?? it.line_subtotal) || (Number(it.quantity) || 1) * (Number(it.unit_price) || 0),
+        variant_id: it.variant_id,
+        weight_grams: Number(it.weight_grams) || 0,
+        warehouse_id: it.warehouse_id,
+        is_combo: Boolean(it.is_combo),
+        combo_components: it.combo_components || [],
+      }));
+    } else {
+      // Preserve support for legacy/custom non-variant lines on non-confirmed orders.
+      // A confirmed order must never bypass the reservation-aware transactional RPC.
+      if (dbStatus === "confirmed") {
+        throw new Error(
+          "This confirmed order contains a line without a valid product variant. Fix the variant mapping before editing so inventory reservations remain accurate."
+        );
+      }
+
+      const { error: delErr } = await client
+        .from("order_items")
+        .delete()
+        .eq("order_id", orderUuid);
+
+      if (delErr) {
+        throw new DatabaseOperationError(parseDatabaseError(delErr));
+      }
+
+      if (items.length > 0) {
+        const candidateVarIds = items
+          .map((it) => it.variant_id || (it as any).variantId)
+          .filter((id) => isUuid(id));
+        const varToProdMap = new Map<string, string>();
+        if (candidateVarIds.length > 0) {
+          const { data: varsData, error: varsError } = await client
+            .from("product_variants")
+            .select("id, product_id, weight_grams")
+            .in("id", candidateVarIds);
+          if (varsError) throw new DatabaseOperationError(parseDatabaseError(varsError));
+          (varsData || []).forEach((v: any) => {
+            if (v.id && v.product_id) varToProdMap.set(v.id, v.product_id);
+          });
+        }
+
+        const itemRows = items.map((it) => {
+          const variantId = it.variant_id || (it as any).variantId;
+          const isVarUuid = isUuid(variantId);
+          const rawProdId = it.product_id || (it as any).productId;
+          const isProdUuid = isUuid(rawProdId);
+          const resolvedProdId = isProdUuid
+            ? rawProdId
+            : isVarUuid && variantId
+            ? varToProdMap.get(variantId) || null
+            : null;
+          const qty = Math.max(1, Number(it.quantity) || 1);
+          const price = Math.max(0, Number(it.unit_price) || 0);
+          return {
+            order_id: orderUuid,
+            product_id: resolvedProdId,
+            variant_id: isVarUuid ? variantId : null,
+            sku: it.sku || "SKU-ITEM",
+            product_name: it.product_name || "Molasses Product",
+            variant_name: it.variant_name || "Standard",
+            quantity: qty,
+            unit_price: price,
+            is_combo: Boolean(it.is_combo),
+            combo_components: it.combo_components || [],
+          };
+        });
+
+        const { data: insertedItems, error: insertErr } = await client
+          .from("order_items")
+          .insert(itemRows)
+          .select();
+
+        if (insertErr) {
+          throw new DatabaseOperationError(parseDatabaseError(insertErr));
+        }
+
+        resultOrder.items = (insertedItems || []).map((it: any, idx: number) => ({
           id: it.id || `item-${idx}`,
           sku: it.sku,
+          product_id: it.product_id,
           product_name: it.product_name,
           variant_name: it.variant_name,
           quantity: Number(it.quantity) || 1,
@@ -250,9 +325,9 @@ export async function persistOrderUpdateInternal(
           is_combo: Boolean(it.is_combo),
           combo_components: it.combo_components || [],
         }));
+      } else {
+        resultOrder.items = [];
       }
-    } else {
-      resultOrder.items = [];
     }
   }
 
