@@ -178,7 +178,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       case "delivery_status": {
         if (!matchedOrder) break;
 
-        const sfStatus = String(payload.status || "").toLowerCase().trim();
+        const sfStatus = String(payload.status || payload.delivery_status || "").toLowerCase().trim();
         const codAmount = payload.cod_amount != null ? Number(payload.cod_amount) : null;
         const deliveryCharge = payload.delivery_charge != null ? Number(payload.delivery_charge) : null;
         const trackingMessage = payload.tracking_message || "";
