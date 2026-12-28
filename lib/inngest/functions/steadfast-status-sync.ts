@@ -59,11 +59,42 @@ export const steadfastStatusSyncCronFunction = inngest.createFunction(
           if (!response.ok) throw new Error("Steadfast status API returned HTTP " + response.status);
           const body = await response.json();
           const deliveryStatus = String(body.delivery_status || "").toLowerCase().trim();
+          const returnStatus = String(body.return_status || "").toLowerCase().trim();
           if (!deliveryStatus || Number(body.status) !== 200) {
             return { order: order.order_number, status: deliveryStatus || "unknown", result: "no_status" };
           }
 
           if (["delivered", "partial_delivered", "cancelled"].includes(deliveryStatus)) {
+            // Do not mark a cancelled shipment as returned until Steadfast
+            // confirms the parcel has physically reached the merchant.
+            if (
+              deliveryStatus === "cancelled" &&
+              !returnStatus.endsWith("_return_received")
+            ) {
+              const checkpoint = "Steadfast return status: " + (returnStatus || "awaiting_return_confirmation");
+              const { data: latest } = await client
+                .from("order_events")
+                .select("message")
+                .eq("order_id", order.id)
+                .eq("event_type", "courier_return_progress")
+                .order("created_at", { ascending: false })
+                .limit(1)
+                .maybeSingle();
+              if (latest?.message !== checkpoint) {
+                const { error } = await client.from("order_events").insert({
+                  order_id: order.id,
+                  event_type: "courier_return_progress",
+                  from_value: order.status,
+                  to_value: order.status,
+                  message: checkpoint,
+                  actor_id: null,
+                });
+                if (error) throw error;
+                return { order: order.order_number, status: deliveryStatus, result: "return_progress_added" };
+              }
+              return { order: order.order_number, status: deliveryStatus, result: "awaiting_return" };
+            }
+
             if (deliveryStatus === "partial_delivered") {
               const { data: prior } = await client
                 .from("order_events")
@@ -72,7 +103,32 @@ export const steadfastStatusSyncCronFunction = inngest.createFunction(
                 .eq("event_type", "courier_status_partial_delivered")
                 .limit(1)
                 .maybeSingle();
-              if (prior) return { order: order.order_number, status: deliveryStatus, result: "already_recorded" };
+              if (prior) {
+                if (returnStatus) {
+                  const checkpoint = "Steadfast partial-return status: " + returnStatus;
+                  const { data: latest } = await client
+                    .from("order_events")
+                    .select("message")
+                    .eq("order_id", order.id)
+                    .eq("event_type", "courier_return_progress")
+                    .order("created_at", { ascending: false })
+                    .limit(1)
+                    .maybeSingle();
+                  if (latest?.message !== checkpoint) {
+                    const { error } = await client.from("order_events").insert({
+                      order_id: order.id,
+                      event_type: "courier_return_progress",
+                      from_value: order.status,
+                      to_value: order.status,
+                      message: checkpoint,
+                      actor_id: null,
+                    });
+                    if (error) throw error;
+                    return { order: order.order_number, status: deliveryStatus, result: "return_progress_added" };
+                  }
+                }
+                return { order: order.order_number, status: deliveryStatus, result: "already_recorded" };
+              }
             }
 
             const callback = await fetch(siteUrl + "/api/steadfast-webhook", {
@@ -88,7 +144,10 @@ export const steadfastStatusSyncCronFunction = inngest.createFunction(
                 invoice: order.courier_invoice || order.order_number,
                 tracking_code: order.courier_tracking_code,
                 status: deliveryStatus,
-                tracking_message: body.return_status ? "Courier return status: " + body.return_status : "Status recovered from Steadfast API polling.",
+                return_status: returnStatus || null,
+                tracking_message: returnStatus
+                  ? "Courier return status: " + returnStatus
+                  : "Status recovered from Steadfast API polling.",
                 updated_at: new Date().toISOString(),
               }),
               cache: "no-store",
