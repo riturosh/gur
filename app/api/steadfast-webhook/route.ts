@@ -232,9 +232,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         } else if (sfStatus === "partial_delivered") {
           // Rule: mark as delivered, payment as partially_paid + update amount_paid & delivery charge
           const updatePayload: Record<string, any> = {
-            status: "delivered",
+            status: matchedOrder.status === "delivered" ? "delivered" : "shipped",
             payment_status: "partially_paid",
-            delivered_at: eventTimestamp,
             updated_at: nowIso,
           };
 
@@ -254,7 +253,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             order_id: matchedOrder.id,
             event_type: "courier_status_partial_delivered",
             from_value: matchedOrder.status,
-            to_value: "delivered",
+            to_value: "partially_delivered",
             message: trackingMessage || "Parcel partially delivered by Steadfast Courier",
             actor_id: null,
           });
@@ -297,14 +296,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             payload: {
               orderId: matchedOrder.id,
               orderNumber: matchedOrder.order_number,
-              newStatus: "delivered",
+              newStatus: "partially_delivered",
               customerPhone,
               customerName: matchedOrder.customer_name || matchedOrder.shipping_address?.recipient_name,
               grandTotal: matchedOrder.grand_total,
               courierName: "Steadfast Courier",
               trackingCode: rawTrackingCode || matchedOrder.courier_tracking_code || rawConsignmentId || matchedOrder.courier_consignment_id,
               trackingUrl: matchedOrder.courier_tracking_url || (rawTrackingCode ? `https://steadfast.com.bd/t/${rawTrackingCode}` : undefined),
-              triggerMetaCapi: true,
+              triggerMetaCapi: false,
             },
           }).catch((outboxErr) => {
             console.warn("[Steadfast Webhook] Background Outbox enqueue error (partial delivered):", outboxErr);
