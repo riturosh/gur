@@ -69,6 +69,7 @@ export async function confirmOrderAction(orderId: string): Promise<ActionResult>
 
     revalidatePath("/admin/orders");
     revalidatePath(`/admin/orders/${orderId}`);
+    revalidatePath("/admin/inventory");
     return { ok: true, data };
   } catch (err: any) {
     const friendly = mapDatabaseError(err);
