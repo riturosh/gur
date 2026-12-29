@@ -1877,57 +1877,18 @@ export function OrdersClient() {
       return;
     }
 
+    // Courier parcel changes are intentionally handled manually in the courier portal.
+    // Keep the existing consignment/tracking metadata and save the order only.
     const existingOrder = orders.find((o) => o.id === savedOrder.id) || orderModalState.order;
-    const hasConsignment = Boolean(
-      savedOrder.courier_consignment_id ||
-      existingOrder?.courier_consignment_id
-    );
-
-    // Check if this order was already booked with courier and has delivery/parcel changes
-    if (hasConsignment) {
-      const currentSnapshot = buildSteadfastPayloadSnapshot(savedOrder);
-      const baselineSnapshot: SteadfastPayloadSnapshot | null =
-        (existingOrder?.courier_payload_snapshot as SteadfastPayloadSnapshot) ||
-        (savedOrder.courier_payload_snapshot as SteadfastPayloadSnapshot) ||
-        (existingOrder ? buildSteadfastPayloadSnapshot(existingOrder) : null);
-
-      if (baselineSnapshot) {
-        const diff = detectSteadfastPayloadDiff(currentSnapshot, baselineSnapshot);
-
-        if (diff.hasDiff) {
-          const currentInvoice =
-            existingOrder?.courier_invoice ||
-            savedOrder.courier_invoice ||
-            savedOrder.id;
-          const nextInvoice = computeNextSteadfastInvoice(savedOrder.id, currentInvoice);
-
-          const orderToRecreate: Order = {
-            ...savedOrder,
-            courier_consignment_id:
-              savedOrder.courier_consignment_id || existingOrder?.courier_consignment_id,
-            courier_tracking_code:
-              savedOrder.courier_tracking_code || existingOrder?.courier_tracking_code,
-            courier_tracking_url:
-              savedOrder.courier_tracking_url || existingOrder?.courier_tracking_url,
-            courier_invoice: currentInvoice,
-            courier_name:
-              savedOrder.courier_name ??
-              existingOrder?.courier_name ??
-              "",
-            courier_payload_snapshot: baselineSnapshot,
-          };
-
-          setPendingRecreateOrder({
-            savedOrder: orderToRecreate,
-            diffItems: diff.diffItems,
-            nextInvoice,
-          });
-          return;
-        }
-      }
-    }
-
-    await updateOrderMutation.mutateAsync(savedOrder);
+    const orderToSave: Order = {
+      ...savedOrder,
+      courier_consignment_id: savedOrder.courier_consignment_id || existingOrder?.courier_consignment_id,
+      courier_tracking_code: savedOrder.courier_tracking_code || existingOrder?.courier_tracking_code,
+      courier_tracking_url: savedOrder.courier_tracking_url || existingOrder?.courier_tracking_url,
+      courier_invoice: savedOrder.courier_invoice || existingOrder?.courier_invoice,
+      courier_payload_snapshot: existingOrder?.courier_payload_snapshot || savedOrder.courier_payload_snapshot,
+    };
+    await updateOrderMutation.mutateAsync(orderToSave);
   };
 
   const handleConfirmRecreateInOrdersClient = async () => {
