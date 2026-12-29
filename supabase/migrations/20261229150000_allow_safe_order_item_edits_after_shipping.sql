@@ -4,8 +4,8 @@
 ALTER TABLE public.order_items
   DROP CONSTRAINT IF EXISTS order_items_check;
 
-COMMENT ON CONSTRAINT order_items_shipped_quantity_check ON public.order_items IS
-  'Historical shipped quantity remains non-negative and may exceed the currently edited order quantity.';
+COMMENT ON COLUMN public.order_items.shipped_quantity IS
+  'Historical shipped quantity; may exceed the currently edited order quantity after an order correction.';
 
 CREATE OR REPLACE FUNCTION public.set_order_items(
   p_order_id uuid,
