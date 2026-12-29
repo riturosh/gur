@@ -165,10 +165,9 @@ export function OrderDetailView({
   };
 
   const hasShipments = Array.isArray(order.shipments) && order.shipments.length > 0;
-  const canEditItems =
-    (order.status === "pending" || order.status === "incomplete_order") &&
-    !hasShipments &&
-    amountPaid === 0;
+  // Item edits are permitted after shipment/payment as well; the edit dialog
+  // and database reconciliation remain responsible for preserving history.
+  const canEditItems = order.status !== "cancelled" && order.status !== "returned";
 
   const canShip =
     order.status !== "cancelled" &&
