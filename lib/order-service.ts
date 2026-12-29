@@ -252,6 +252,33 @@ export async function persistOrderUpdateInternal(
         );
       }
 
+      const { data: existingLegacyLines, error: existingLegacyLinesError } = await client
+        .from("order_items")
+        .select("id")
+        .eq("order_id", orderUuid);
+
+      if (existingLegacyLinesError) {
+        throw new DatabaseOperationError(parseDatabaseError(existingLegacyLinesError));
+      }
+
+      const legacyLineIds = (existingLegacyLines || []).map((line: any) => line.id);
+      if (legacyLineIds.length > 0) {
+        const { data: linkedShipmentItems, error: linkedShipmentItemsError } = await client
+          .from("shipment_items")
+          .select("id")
+          .in("order_item_id", legacyLineIds)
+          .limit(1);
+
+        if (linkedShipmentItemsError) {
+          throw new DatabaseOperationError(parseDatabaseError(linkedShipmentItemsError));
+        }
+        if ((linkedShipmentItems || []).length > 0) {
+          throw new Error(
+            "This order has shipment history. Its legacy product lines cannot be replaced without valid product variants."
+          );
+        }
+      }
+
       const { error: delErr } = await client
         .from("order_items")
         .delete()
